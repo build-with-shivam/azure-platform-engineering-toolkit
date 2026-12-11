@@ -69,7 +69,8 @@ ruff format --check .
 See [the requirements](/Users/shivam/Projects/azure-platform-engineering-toolkit/docs/requirements.md),
 [architecture](/Users/shivam/Projects/azure-platform-engineering-toolkit/docs/architecture.md),
 [roadmap](/Users/shivam/Projects/azure-platform-engineering-toolkit/docs/roadmap.md),
-and [getting started](/Users/shivam/Projects/azure-platform-engineering-toolkit/docs/getting-started.md)
+[getting started](/Users/shivam/Projects/azure-platform-engineering-toolkit/docs/getting-started.md),
+and [changelog](/Users/shivam/Projects/azure-platform-engineering-toolkit/CHANGELOG.md)
 for project context.
 
 ## Roadmap
