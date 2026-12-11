@@ -1,1 +1,1 @@
-"""Golden Path Generator module (planned)."""
+"""Golden Path Generator module."""

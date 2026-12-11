@@ -4,14 +4,16 @@ An open-source, modular toolkit for Azure platform engineering teams. The projec
 standardizes engineering workflows across infrastructure automation, Azure DevOps,
 governance, cloud operations, golden paths and future agentic automation.
 
-> **Status:** Phase 1 (Foundation and CLI Framework) is implemented. Azure SDK
-> functionality and the later modules are planned, not yet implemented.
+> **Status:** Phase 1 is complete and Phase 2 is in progress with an initial
+> Python API Golden Path. Azure SDK functionality and the remaining modules are
+> planned, not yet implemented.
 
-## Phase 1 capabilities
+## Implemented capabilities
 
 - Installable Python package with the `azeng` CLI.
 - `azeng version`, `azeng info`, `azeng config show` and `azeng doctor`.
 - TOML configuration with environment overrides and secret-safe output.
+- Built-in Python API Golden Path with test and Docker starter files.
 - Structured logging and expected error handling.
 - Local prerequisite checks that do not require Azure credentials.
 - Unit and integration tests, linting and pull-request CI.
@@ -35,6 +37,8 @@ azeng version
 azeng info
 azeng config show
 azeng doctor
+azeng golden-path list
+azeng golden-path generate python-api --name orders-api --output ./generated
 ```
 
 ## Configuration
@@ -66,17 +70,17 @@ ruff check .
 ruff format --check .
 ```
 
-See [the requirements](/Users/shivam/Projects/azure-platform-engineering-toolkit/docs/requirements.md),
-[architecture](/Users/shivam/Projects/azure-platform-engineering-toolkit/docs/architecture.md),
-[roadmap](/Users/shivam/Projects/azure-platform-engineering-toolkit/docs/roadmap.md),
-[getting started](/Users/shivam/Projects/azure-platform-engineering-toolkit/docs/getting-started.md),
-and [changelog](/Users/shivam/Projects/azure-platform-engineering-toolkit/CHANGELOG.md)
+See [the requirements](docs/requirements.md),
+[architecture](docs/architecture.md),
+[roadmap](docs/roadmap.md),
+[getting started](docs/getting-started.md),
+and [changelog](CHANGELOG.md)
 for project context.
 
 ## Roadmap
 
-1. Foundation and CLI
-2. Golden Path Generator
+1. Foundation and CLI — implemented
+2. Golden Path Generator — initial Python API template implemented
 3. Azure DevOps Toolkit
 4. Infrastructure Automation
 5. Security and Governance
@@ -86,9 +90,9 @@ for project context.
 
 ## Contributing
 
-Contributions are welcome. Please read [CONTRIBUTING.md](/Users/shivam/Projects/azure-platform-engineering-toolkit/CONTRIBUTING.md)
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md)
 and follow the repository's issue and pull request templates.
 
 ## Security
 
-Report suspected vulnerabilities according to [SECURITY.md](/Users/shivam/Projects/azure-platform-engineering-toolkit/SECURITY.md).
+Report suspected vulnerabilities according to [SECURITY.md](SECURITY.md).

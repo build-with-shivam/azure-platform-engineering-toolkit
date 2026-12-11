@@ -7,6 +7,7 @@ import typer
 from azeng import __version__
 from azeng.commands.config import config_app
 from azeng.commands.doctor import doctor_command
+from azeng.commands.golden_paths import golden_path_app
 from azeng.commands.info import info_command
 from azeng.core.exceptions import AzengError
 from azeng.core.logging import configure_logging
@@ -18,6 +19,7 @@ app = typer.Typer(
 )
 
 app.add_typer(config_app, name="config")
+app.add_typer(golden_path_app, name="golden-path")
 
 
 @app.command("version")
@@ -36,10 +38,11 @@ def main_callback() -> None:
     configure_logging()
 
 
-def main() -> None:
+def main() -> int:
     """Run the CLI with consistent application error handling."""
     try:
         app()
     except AzengError as exc:
         typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        return 1
+    return 0

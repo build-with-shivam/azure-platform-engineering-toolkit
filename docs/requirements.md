@@ -120,6 +120,16 @@ See [roadmap.md](roadmap.md).
 - GitHub Actions validates pull requests and pushes.
 - No Azure resources are accessed or modified.
 
+### Phase 2
+
+- Users can discover and generate supported Golden Path templates from the CLI.
+- Generated project names and output locations are validated.
+- Generation never overwrites an existing destination.
+- The generated starter contains usable source, tests and run instructions.
+- Built-in templates are included in installed package distributions.
+- Tests cover generated content, invalid input and destination conflicts.
+- Documentation and changelog describe each released feature.
+
 Later phases require phase-specific acceptance criteria, tests and documentation
 before implementation.
 
