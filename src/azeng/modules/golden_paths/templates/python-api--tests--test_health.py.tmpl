@@ -1,20 +1,99 @@
 import asyncio
+import json
+import logging
 
 import httpx
 
+from __PACKAGE_NAME__.logging_config import JsonFormatter
 from __PACKAGE_NAME__.main import app
 
 
-async def get_health_response():
+async def get_response(path: str, api=app, raise_app_exceptions: bool = True):
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app),
+        transport=httpx.ASGITransport(app=api, raise_app_exceptions=raise_app_exceptions),
         base_url="http://test",
     ) as client:
-        return await client.get("/health")
+        return await client.get(path)
 
 
 def test_health_endpoint_returns_ok():
-    response = asyncio.run(get_health_response())
+    response = asyncio.run(get_response("/health"))
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_request_logs_are_structured(caplog):
+    with caplog.at_level(logging.INFO):
+        response = asyncio.run(get_response("/health"))
+
+    record = next(record for record in caplog.records if record.message == "Request completed")
+    log_entry = json.loads(JsonFormatter().format(record))
+
+    assert response.status_code == 200
+    assert log_entry["level"] == "INFO"
+    assert log_entry["method"] == "GET"
+    assert log_entry["path"] == "/health"
+    assert log_entry["status_code"] == 200
+
+
+def test_readiness_endpoint_returns_ready():
+    response = asyncio.run(get_response("/ready"))
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready"}
+
+
+def test_http_errors_have_a_consistent_response():
+    response = asyncio.run(get_response("/not-found"))
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "error": {
+            "code": "HTTP_404",
+            "message": "Not Found",
+        }
+    }
+
+
+def test_request_validation_errors_have_a_consistent_response():
+    from __PACKAGE_NAME__.config import Settings
+    from __PACKAGE_NAME__.main import create_app
+
+    test_app = create_app(Settings("test-service", "test", "INFO"))
+
+    @test_app.get("/items/{item_id}")
+    def get_item(item_id: int) -> dict[str, int]:
+        return {"item_id": item_id}
+
+    response = asyncio.run(get_response("/items/not-an-integer", api=test_app))
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "Request validation failed.",
+        }
+    }
+
+
+def test_unhandled_errors_do_not_expose_exception_details():
+    from __PACKAGE_NAME__.config import Settings
+    from __PACKAGE_NAME__.main import create_app
+
+    test_app = create_app(Settings("test-service", "test", "INFO"))
+
+    @test_app.get("/failure")
+    def fail():
+        raise RuntimeError("sensitive internal details")
+
+    response = asyncio.run(get_response("/failure", api=test_app, raise_app_exceptions=False))
+
+    assert response.status_code == 500
+    assert response.json() == {
+        "error": {
+            "code": "INTERNAL_SERVER_ERROR",
+            "message": "An unexpected error occurred.",
+        }
+    }
+    assert "sensitive internal details" not in response.text

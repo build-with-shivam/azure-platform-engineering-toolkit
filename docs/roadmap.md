@@ -13,9 +13,37 @@
 
 ## Phase 2: Golden Path Generator — In progress
 
-Initial delivery: `python-api` scaffold with a FastAPI health endpoint, test,
-Dockerfile and project documentation. Remaining deliverables include more workload
-types, customizable templates, Kubernetes/IaC starters and CI/CD starter generation.
+### Baseline inspection
+
+The `python-api` template is discovered from packaged template files and rendered
+by the shared generator. At the start of this milestone it provided a `src/`
+layout, a basic FastAPI `/health` endpoint, one endpoint test, a Dockerfile,
+Python dependency metadata, local setup documentation, and generator tests.
+Repository CI only ran Ruff and the toolkit test suite.
+
+### Initial gaps and proposed milestone
+
+The identified gaps were readiness, application configuration/environment
+handling, structured request logging, consistent error handling, generated
+project lint/format tooling and generated-project CI. Toolkit CI also needed to
+build and validate an actual generated application.
+
+The implementation sequence and current status are:
+
+1. **Implemented:** generated settings, JSON request/error logging, readiness
+   and health endpoints, consistent HTTP errors, with focused tests.
+2. **Implemented:** generated-project Ruff tooling and local development docs.
+3. **Implemented:** generated GitHub Actions workflow for lint, formatting,
+   tests and a Docker image build.
+4. **In progress:** toolkit CI now generates, installs, lints, tests and builds
+   the generated project. Local generation, lint, formatting, tests and workflow
+   YAML parsing pass; the local Docker daemon was unavailable, so the container
+   build and new hosted CI job still need execution.
+
+Phase 2 remains in progress until the generated container build and CI validation
+pass. Azure deployment targets, additional workload templates, organization
+customization, and infrastructure/security/observability patterns remain future
+work and are not part of this milestone.
 
 Phase 2 will also introduce maintained release notes in `CHANGELOG.md` for every
 published Golden Path feature and breaking change.
