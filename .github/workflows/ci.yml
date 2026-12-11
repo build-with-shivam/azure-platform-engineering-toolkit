@@ -33,3 +33,35 @@ jobs:
         run: ruff format --check .
       - name: Test
         run: pytest
+
+  generated-project:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.sha }}
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install toolkit
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+      - name: Generate project
+        run: azeng golden-path generate python-api --name ci-validation --output "$RUNNER_TEMP"
+      - name: Install generated project
+        working-directory: ${{ runner.temp }}/ci-validation
+        run: python -m pip install -e ".[dev]"
+      - name: Lint generated project
+        working-directory: ${{ runner.temp }}/ci-validation
+        run: ruff check .
+      - name: Check generated formatting
+        working-directory: ${{ runner.temp }}/ci-validation
+        run: ruff format --check .
+      - name: Test generated project
+        working-directory: ${{ runner.temp }}/ci-validation
+        run: pytest
+      - name: Build generated container
+        working-directory: ${{ runner.temp }}/ci-validation
+        run: docker build --tag ci-validation .

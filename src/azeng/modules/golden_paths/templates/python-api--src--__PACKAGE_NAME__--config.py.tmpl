@@ -1,0 +1,36 @@
+"""Application settings loaded from environment variables."""
+
+from __future__ import annotations
+
+import logging
+import os
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Runtime settings for the API service."""
+
+    service_name: str
+    environment: str
+    log_level: str
+
+    @classmethod
+    def from_environment(cls) -> Settings:
+        """Create settings from APP_* environment variables."""
+        service_name = os.getenv("APP_SERVICE_NAME", "__PROJECT_NAME__").strip()
+        environment = os.getenv("APP_ENVIRONMENT", "development").strip()
+        log_level = os.getenv("APP_LOG_LEVEL", "INFO").strip().upper()
+
+        if not service_name:
+            raise ValueError("APP_SERVICE_NAME must not be empty.")
+        if not environment:
+            raise ValueError("APP_ENVIRONMENT must not be empty.")
+        if log_level not in logging.getLevelNamesMapping():
+            raise ValueError("APP_LOG_LEVEL must be a valid logging level.")
+
+        return cls(
+            service_name=service_name,
+            environment=environment,
+            log_level=log_level,
+        )

@@ -34,6 +34,19 @@ tests/
 - **No Azure SDK in Phase 1:** `azeng` works offline and in environments without
   Azure credentials.
 
+## Golden Paths
+
+The current `python-api` starter is stored as packaged template resources and
+rendered by the shared Golden Path generator; CLI commands delegate to that
+generator rather than embedding application files. The Python API milestone
+adds its application, tests, container files, documentation and CI as one
+generated repository.
+
+The current registry is built into the toolkit. Versioned template metadata,
+external/community template discovery, organization defaults and additional CI
+providers are future extension points; they are not required to generate the
+current starter and are intentionally outside the current milestone.
+
 ## Configuration
 
 Precedence is:

@@ -34,10 +34,21 @@ def test_generate_python_api_project(tmp_path: Path):
     project = tmp_path / "inventory-api"
     assert result.exit_code == 0
     assert (project / "src/inventory_api/main.py").is_file()
+    assert (project / "src/inventory_api/config.py").is_file()
+    assert (project / "src/inventory_api/logging_config.py").is_file()
     assert (project / "tests/test_health.py").is_file()
     assert (project / "Dockerfile").is_file()
+    assert (project / ".github/workflows/ci.yml").is_file()
     assert "inventory_api.main:app" in (project / "Dockerfile").read_text(encoding="utf-8")
-    assert "__PACKAGE_NAME__" not in (project / "tests/test_health.py").read_text(encoding="utf-8")
+    workflow = (project / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "ruff check ." in workflow
+    assert "pytest" in workflow
+    assert "docker build" in workflow
+    for generated_file in project.rglob("*"):
+        if generated_file.is_file():
+            contents = generated_file.read_text(encoding="utf-8")
+            assert "__PROJECT_NAME__" not in contents
+            assert "__PACKAGE_NAME__" not in contents
 
 
 def test_generation_does_not_overwrite_existing_destination(tmp_path: Path):

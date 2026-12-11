@@ -16,13 +16,29 @@ python -m pip install -e ".[dev]"
 uvicorn __PACKAGE_NAME__.main:app --reload
 ```
 
-The health endpoint is available at <http://127.0.0.1:8000/health>.
-Interactive API documentation is at <http://127.0.0.1:8000/docs>.
+The liveness endpoint is <http://127.0.0.1:8000/health>; readiness is
+<http://127.0.0.1:8000/ready>. Interactive API documentation is at
+<http://127.0.0.1:8000/docs>.
+
+## Configuration and logs
+
+Settings are read from environment variables:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `APP_SERVICE_NAME` | `__PROJECT_NAME__` | Service name shown in API metadata and logs |
+| `APP_ENVIRONMENT` | `development` | Deployment environment included in logs |
+| `APP_LOG_LEVEL` | `INFO` | Standard Python logging level |
+
+Application request and error logs are emitted as JSON to standard error,
+including request method, path, status code and duration.
 
 ## Test
 
 ```bash
 pytest
+ruff check .
+ruff format --check .
 ```
 
 ## Build and run with Docker
@@ -32,8 +48,13 @@ docker build -t __PROJECT_NAME__ .
 docker run --rm -p 8000:8000 __PROJECT_NAME__
 ```
 
+The included GitHub Actions workflow runs linting, formatting, tests and a
+Docker image build on pushes and pull requests. It does not require Azure
+credentials.
+
 ## Next steps
 
 - Add your API routes and application logic.
 - Configure deployment and secrets in your hosting environment; do not commit credentials.
-- Add infrastructure definitions and CI/CD appropriate to your platform.
+- Extend the CI workflow with checks appropriate to your repository.
+- Add infrastructure definitions and a deployment target when your platform requires them.

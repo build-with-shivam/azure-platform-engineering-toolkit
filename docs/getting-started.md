@@ -39,8 +39,11 @@ python -m pip install -e ".[dev]"
 uvicorn orders_api.main:app --reload
 ```
 
-The generated service includes a health endpoint at `/health`, a pytest test,
-Dockerfile and local development instructions. The generator creates a new
+The generated service includes liveness (`/health`) and readiness (`/ready`)
+endpoints, environment-based settings, structured JSON request/error logs,
+consistent HTTP errors, pytest tests, Ruff tooling, a Dockerfile and a GitHub
+Actions workflow. The generated CI runs linting, formatting, tests and a
+container build without Azure credentials. The generator creates a new
 `<output>/<name>` directory and refuses to overwrite an existing destination.
 
 ## Run validation

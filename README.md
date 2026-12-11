@@ -13,7 +13,9 @@ governance, cloud operations, golden paths and future agentic automation.
 - Installable Python package with the `azeng` CLI.
 - `azeng version`, `azeng info`, `azeng config show` and `azeng doctor`.
 - TOML configuration with environment overrides and secret-safe output.
-- Built-in Python API Golden Path with test and Docker starter files.
+- Python API Golden Path with environment-based settings, health/readiness
+  endpoints, structured application JSON logs, consistent errors, tests, Docker
+  support and generated GitHub Actions CI.
 - Structured logging and expected error handling.
 - Local prerequisite checks that do not require Azure credentials.
 - Unit and integration tests, linting and pull-request CI.
@@ -80,7 +82,7 @@ for project context.
 ## Roadmap
 
 1. Foundation and CLI — implemented
-2. Golden Path Generator — initial Python API template implemented
+2. Golden Path Generator — Python API template and generated-project CI in progress
 3. Azure DevOps Toolkit
 4. Infrastructure Automation
 5. Security and Governance

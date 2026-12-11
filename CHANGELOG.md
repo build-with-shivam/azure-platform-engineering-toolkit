@@ -25,3 +25,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `azeng golden-path generate python-api` to create a FastAPI service starter
   with a health endpoint, test, Dockerfile and instructions.
 - Safe project-name validation and refusal to overwrite existing output directories.
+- Expanded the Python API starter with runtime settings, JSON request/error
+  logging, readiness and consistent HTTP error responses, Ruff tooling,
+  generated-project GitHub Actions CI and non-root container execution.

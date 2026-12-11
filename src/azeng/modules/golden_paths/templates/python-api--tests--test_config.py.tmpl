@@ -1,0 +1,38 @@
+import logging
+
+import pytest
+
+from __PACKAGE_NAME__.config import Settings
+
+
+def test_settings_read_environment_variables(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("APP_SERVICE_NAME", "inventory")
+    monkeypatch.setenv("APP_ENVIRONMENT", "production")
+    monkeypatch.setenv("APP_LOG_LEVEL", "debug")
+
+    settings = Settings.from_environment()
+
+    assert settings.service_name == "inventory"
+    assert settings.environment == "production"
+    assert settings.log_level == "DEBUG"
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("APP_SERVICE_NAME", ""),
+        ("APP_ENVIRONMENT", ""),
+        ("APP_LOG_LEVEL", "verbose"),
+    ],
+)
+def test_settings_reject_invalid_values(monkeypatch: pytest.MonkeyPatch, name: str, value: str):
+    monkeypatch.setenv(name, value)
+
+    with pytest.raises(ValueError):
+        Settings.from_environment()
+
+
+def test_settings_default_log_level(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("APP_LOG_LEVEL", raising=False)
+
+    assert Settings.from_environment().log_level == logging.getLevelName(logging.INFO)
