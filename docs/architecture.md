@@ -1,0 +1,56 @@
+# Architecture
+
+## Overview
+
+The toolkit is a Python package with a small Typer application as its composition
+root. Domain and module code is kept outside the CLI layer so future interfaces
+can reuse the same services.
+
+```text
+src/azeng/
+  cli.py             CLI composition and error handling
+  core/              configuration, logging and exceptions
+  commands/          thin Typer command registrations
+  modules/           independently extensible functional areas
+  utils/             neutral shared helpers
+tests/
+  unit/
+  integration/
+```
+
+## Design decisions
+
+- **Typer:** strongly typed, built-in help and test support suit a Python CLI.
+- **Setuptools:** minimal build tooling for a small open-source package.
+- **TOML:** Python 3.11 includes a standard parser and TOML is appropriate for
+  layered local configuration.
+- **Thin commands:** commands parse input and call modules/core services.
+- **Modules as packages:** planned capabilities remain isolated and can be added
+  without expanding a central implementation.
+- **Interfaces later:** Azure SDK and provider integrations should implement
+  explicit interfaces rather than leaking SDK types into core logic.
+- **Read-only default:** Azure operations introduced in later phases must be
+  opt-in and require explicit action for modifications.
+- **No Azure SDK in Phase 1:** `azeng` works offline and in environments without
+  Azure credentials.
+
+## Configuration
+
+Precedence is:
+
+1. documented defaults;
+2. a TOML file passed to `config show`, or `~/.config/azeng/config.toml`;
+3. `AZENG_*` environment variables.
+
+Secret-like keys are redacted in rendered effective configuration.
+
+## Error handling
+
+`AzengError` is the base for expected domain failures. The CLI boundary translates
+errors to a concise message and non-zero exit code. Unexpected programming errors
+may be logged and should remain visible during test and development workflows.
+
+## Testing
+
+Pytest tests use Typer's in-process runner for commands and temporary directories
+for configuration. Azure behavior is to be tested through mocked interfaces.
