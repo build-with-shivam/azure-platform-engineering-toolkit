@@ -1,0 +1,45 @@
+"""Application entry point and command registration."""
+
+from __future__ import annotations
+
+import typer
+
+from azeng import __version__
+from azeng.commands.config import config_app
+from azeng.commands.doctor import doctor_command
+from azeng.commands.info import info_command
+from azeng.core.exceptions import AzengError
+from azeng.core.logging import configure_logging
+
+app = typer.Typer(
+    name="azeng",
+    help="Azure Platform Engineering Toolkit",
+    no_args_is_help=True,
+)
+
+app.add_typer(config_app, name="config")
+
+
+@app.command("version")
+def version_command() -> None:
+    """Display the toolkit version."""
+    typer.echo(__version__)
+
+
+app.command("info")(info_command)
+app.command("doctor")(doctor_command)
+
+
+@app.callback()
+def main_callback() -> None:
+    """Configure cross-cutting concerns for CLI invocations."""
+    configure_logging()
+
+
+def main() -> None:
+    """Run the CLI with consistent application error handling."""
+    try:
+        app()
+    except AzengError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
