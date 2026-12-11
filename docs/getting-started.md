@@ -25,6 +25,24 @@ azeng config show
 azeng doctor
 ```
 
+## Generate a Golden Path project
+
+List available templates and create a Python API starter:
+
+```bash
+azeng golden-path list
+azeng golden-path generate python-api --name orders-api --output ./generated
+cd ./generated/orders-api
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+uvicorn orders_api.main:app --reload
+```
+
+The generated service includes a health endpoint at `/health`, a pytest test,
+Dockerfile and local development instructions. The generator creates a new
+`<output>/<name>` directory and refuses to overwrite an existing destination.
+
 ## Run validation
 
 ```bash

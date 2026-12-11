@@ -1,7 +1,8 @@
 from typer.testing import CliRunner
 
 from azeng import __version__
-from azeng.cli import app
+from azeng.cli import app, main
+from azeng.core.exceptions import AzengError
 
 runner = CliRunner()
 
@@ -30,3 +31,14 @@ def test_info_command():
     assert "Azure Platform Engineering Toolkit" in result.stdout
     assert "golden_paths" in result.stdout
     assert "ai" in result.stdout
+
+
+def test_main_reports_domain_errors_without_traceback(monkeypatch, capsys):
+    def fail():
+        raise AzengError("expected failure")
+
+    monkeypatch.setattr("azeng.cli.app", fail)
+
+    assert main() == 1
+    captured = capsys.readouterr()
+    assert captured.err.strip() == "Error: expected failure"

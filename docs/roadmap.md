@@ -11,10 +11,11 @@
 - GitHub Actions CI
 - Open-source governance and documentation
 
-## Phase 2: Golden Path Generator
+## Phase 2: Golden Path Generator — In progress
 
-Repository and workload scaffolding, templates, Docker/Kubernetes/IaC starters
-and CI/CD starter generation.
+Initial delivery: `python-api` scaffold with a FastAPI health endpoint, test,
+Dockerfile and project documentation. Remaining deliverables include more workload
+types, customizable templates, Kubernetes/IaC starters and CI/CD starter generation.
 
 Phase 2 will also introduce maintained release notes in `CHANGELOG.md` for every
 published Golden Path feature and breaking change.
