@@ -1,0 +1,37 @@
+schema_version = 1
+name = "azure-vm"
+version = "1.0.0"
+description = "Standalone Linux VM infrastructure project using Bicep and an Azure Verified Module."
+
+[variables.environments]
+placeholder = "__ENVIRONMENTS__"
+description = "Comma-separated deployment environments."
+default = "dev"
+item_pattern = "^[a-z][a-z0-9-]{0,15}$"
+
+[expansions.environment]
+placeholder = "__ENVIRONMENT__"
+variable = "environments"
+
+[variables.location]
+placeholder = "__LOCATION__"
+description = "Azure region for the virtual machine."
+default = "eastus"
+pattern = "^[a-z][a-z0-9-]{1,39}$"
+
+[variables.project_name]
+placeholder = "__PROJECT_NAME__"
+description = "VM name and generated project name."
+source = "project_name"
+
+[variables.purpose]
+placeholder = "__PURPOSE__"
+description = "Purpose recorded in Azure resource tags."
+default = "General purpose VM"
+pattern = "^[A-Za-z0-9][A-Za-z0-9 .,():/&-]{0,119}$"
+
+[variables.vm_size]
+placeholder = "__VM_SIZE__"
+description = "Azure VM SKU."
+default = "Standard_B2s"
+pattern = "^Standard_[A-Za-z0-9_]{1,32}$"

@@ -1,0 +1,67 @@
+targetScope = 'subscription'
+
+@description('Name of the resource group to create.')
+param resourceGroupName string = 'rg-__PROJECT_NAME__'
+
+@description('Name of the virtual machine.')
+@minLength(1)
+@maxLength(63)
+param vmName string = '__PROJECT_NAME__'
+
+@description('Azure region for the VM and resource group.')
+param location string = '__LOCATION__'
+
+@description('Size of the virtual machine.')
+param vmSize string = '__VM_SIZE__'
+
+@description('Environment name used in resource tags.')
+param environmentName string = 'dev'
+
+@description('Purpose of the VM, applied as an Azure resource tag.')
+param purpose string = '__PURPOSE__'
+
+@description('Linux administrator username.')
+param adminUsername string = 'azureuser'
+
+@description('SSH public key used for Linux authentication.')
+@secure()
+param sshPublicKey string
+
+@description('Create a public IP for the VM. Disabled by default.')
+param publicIpEnabled bool = false
+
+@description('IP address or CIDR range allowed to SSH when public IP is enabled.')
+param sshAllowedSourceCidr string = ''
+
+var resourceTags = {
+  environment: environmentName
+  purpose: purpose
+  workload: vmName
+  managedBy: 'azeng'
+}
+
+resource vmResourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+  name: resourceGroupName
+  location: location
+  tags: resourceTags
+}
+
+module vm 'modules/vm.bicep' = {
+  name: 'vm-${uniqueString(deployment().name, vmName)}'
+  scope: vmResourceGroup
+  params: {
+    adminUsername: adminUsername
+    environmentName: environmentName
+    location: location
+    purpose: purpose
+    publicIpEnabled: publicIpEnabled
+    sshAllowedSourceCidr: sshAllowedSourceCidr
+    sshPublicKey: sshPublicKey
+    tags: resourceTags
+    vmName: vmName
+    vmSize: vmSize
+  }
+}
+
+output resourceGroupName string = vmResourceGroup.name
+output vmName string = vm.outputs.vmName

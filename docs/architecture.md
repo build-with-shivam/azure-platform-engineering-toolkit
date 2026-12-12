@@ -55,7 +55,36 @@ description, optional default, and validation pattern; derived values such as
 `project_name` and `package_name` declare a built-in `source`. Renderable files
 use the `<template-name>--<relative-path-with--separators>.tmpl` naming
 convention. The CLI exposes customizable manifest variables as repeatable
-`--var KEY=VALUE` options.
+`--var KEY=VALUE` options. List variables may define `item_pattern`; manifest
+expansions can render files once per list item, which is used to create
+environment-specific Bicep parameter files.
+
+The Python API also includes an opt-in Azure Container Apps deployment path.
+Pinned AVM modules provision the registry, managed environment and user-assigned
+image-pull identity; a separate template assigns `AcrPull` and deploys the app.
+Purpose and environment configuration drive resource tags and environment-aware
+names. Separate foundation and app `.bicepparam` files are generated for each
+configured environment. The deployment script uses the developer's Azure CLI
+login, previews changes with `what-if`, and prompts before deployments and
+remote image builds. Runtime registry access uses managed identity, not registry
+admin credentials. The foundation also provisions a Log Analytics workspace
+and workspace-based Application Insights, routes Container Apps environment
+logs and metrics with diagnostic settings, and grants the app identity
+`Monitoring Metrics Publisher`. The Python service uses the Microsoft
+OpenTelemetry Distro and Entra-based managed identity authentication when an
+Application Insights connection string is configured. No alert action group is
+created until a notification target is selected. GitHub Actions OIDC deployment
+is a later extension; generated CI validates Bicep and parameter files without
+Azure credentials.
+
+The standalone `azure-vm` Golden Path uses the same manifest-driven renderer to
+produce an editable Bicep project. `azeng infra scaffold vm` only writes source
+files; `azeng create vm` submits the same project through an infrastructure
+provider interface. The initial provider uses the user's Azure CLI login and a
+pinned AVM module, runs subscription-scoped what-if, and requires confirmation
+before deployment. The CLI does not change the active Azure subscription. Bicep
+is the only implemented provider today; Terraform and other engines remain
+future adapters, not current capabilities.
 
 ## Configuration
 

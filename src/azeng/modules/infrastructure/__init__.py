@@ -1,1 +1,1 @@
-"""Infrastructure Automation module (planned)."""
+"""Infrastructure component scaffolding and deployment providers."""

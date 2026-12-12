@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from importlib import resources
 from importlib.resources.abc import Traversable
+from itertools import product
 from pathlib import Path
 
 from azeng.core.exceptions import AzengError
@@ -32,7 +33,16 @@ class TemplateVariable:
     description: str
     default: str | None = None
     pattern: str | None = None
+    item_pattern: str | None = None
     source: str | None = None
+
+
+@dataclass(frozen=True)
+class TemplateExpansion:
+    """A repeated file-rendering value sourced from a list variable."""
+
+    placeholder: str
+    variable: str
 
 
 @dataclass(frozen=True)
@@ -43,6 +53,7 @@ class Template:
     version: str
     description: str
     variables: tuple[TemplateVariable, ...]
+    expansions: tuple[TemplateExpansion, ...]
 
 
 def discover_templates(root: Traversable | None = None) -> tuple[Template, ...]:
@@ -152,15 +163,25 @@ def _read_manifest(manifest: Traversable) -> Template:
         _read_variable(name, definition, manifest.name)
         for name, definition in sorted(raw_variables.items())
     )
+    variables_by_name = {variable.name: variable for variable in variables}
+    raw_expansions = document.get("expansions", {})
+    if not isinstance(raw_expansions, dict):
+        raise AzengError(f"Expansions in {manifest.name} must be a TOML table.")
+    expansions = tuple(
+        _read_expansion(name, definition, manifest.name, variables_by_name)
+        for name, definition in sorted(raw_expansions.items())
+    )
     placeholders = [variable.placeholder for variable in variables]
+    placeholders.extend(expansion.placeholder for expansion in expansions)
     if len(placeholders) != len(set(placeholders)):
-        raise AzengError(f"Variable placeholders must be unique in {manifest.name}.")
+        raise AzengError(f"Template placeholders must be unique in {manifest.name}.")
 
     return Template(
         name=name,
         version=version,
         description=description,
         variables=variables,
+        expansions=expansions,
     )
 
 
@@ -190,11 +211,33 @@ def _read_variable(name: str, definition: object, manifest_name: str) -> Templat
                 f"Invalid pattern for variable '{name}' in {manifest_name}: {exc}"
             ) from exc
 
+    item_pattern = definition.get("item_pattern")
+    if item_pattern is not None:
+        if not isinstance(item_pattern, str):
+            raise AzengError(
+                f"Item pattern for variable '{name}' in {manifest_name} must be a string."
+            )
+        try:
+            re.compile(item_pattern)
+        except re.error as exc:
+            raise AzengError(
+                f"Invalid item pattern for variable '{name}' in {manifest_name}: {exc}"
+            ) from exc
+        if pattern is not None:
+            raise AzengError(
+                f"Variable '{name}' in {manifest_name} cannot declare both pattern "
+                "and item_pattern."
+            )
+
     source = definition.get("source")
     if source is not None and (not isinstance(source, str) or source not in VALUE_SOURCES):
         raise AzengError(f"Unsupported source for variable '{name}' in {manifest_name}.")
-    if source is None and pattern is None:
-        raise AzengError(f"Custom variable '{name}' in {manifest_name} must declare a pattern.")
+    if source is not None and item_pattern is not None:
+        raise AzengError(f"Source variable '{name}' in {manifest_name} cannot be a list.")
+    if source is None and pattern is None and item_pattern is None:
+        raise AzengError(
+            f"Custom variable '{name}' in {manifest_name} must declare a pattern or item_pattern."
+        )
 
     return TemplateVariable(
         name=name,
@@ -202,8 +245,32 @@ def _read_variable(name: str, definition: object, manifest_name: str) -> Templat
         description=description,
         default=default,
         pattern=pattern,
+        item_pattern=item_pattern,
         source=source,
     )
+
+
+def _read_expansion(
+    name: str,
+    definition: object,
+    manifest_name: str,
+    variables: dict[str, TemplateVariable],
+) -> TemplateExpansion:
+    if not VARIABLE_NAME_PATTERN.fullmatch(name):
+        raise AzengError(f"Invalid expansion name '{name}' in {manifest_name}.")
+    if not isinstance(definition, dict):
+        raise AzengError(f"Expansion '{name}' in {manifest_name} must be a TOML table.")
+
+    placeholder = _required_string(definition, "placeholder", manifest_name)
+    if not PLACEHOLDER_PATTERN.fullmatch(placeholder):
+        raise AzengError(f"Invalid placeholder for expansion '{name}' in {manifest_name}.")
+
+    variable_name = _required_string(definition, "variable", manifest_name)
+    variable = variables.get(variable_name)
+    if variable is None or variable.item_pattern is None:
+        raise AzengError(f"Expansion '{name}' in {manifest_name} must reference a list variable.")
+
+    return TemplateExpansion(placeholder=placeholder, variable=variable_name)
 
 
 def _required_string(document: dict[str, object], key: str, manifest_name: str) -> str:
@@ -245,7 +312,19 @@ def _resolve_variables(
             raise AzengError(f"Missing required template variable '{variable.name}'.")
         if not isinstance(value, str):
             raise AzengError(f"Template variable '{variable.name}' must be a string.")
-        if variable.pattern is not None and re.fullmatch(variable.pattern, value) is None:
+        if variable.item_pattern is not None:
+            items = [item.strip() for item in value.split(",")]
+            if (
+                not items
+                or any(re.fullmatch(variable.item_pattern, item) is None for item in items)
+                or len(items) != len(set(items))
+            ):
+                raise AzengError(
+                    f"Invalid value for template variable '{variable.name}'; "
+                    "provide unique comma-separated values matching the declared format."
+                )
+            value = ",".join(items)
+        elif variable.pattern is not None and re.fullmatch(variable.pattern, value) is None:
             raise AzengError(f"Invalid value for template variable '{variable.name}'.")
         replacements[variable.placeholder] = value
     return replacements
@@ -267,22 +346,60 @@ def _render_files(
         ):
             continue
         relative_name = item.name.removesuffix(".tmpl").removeprefix(prefix)
-        output_path = Path(
-            *(_replace_placeholders(part, replacements) for part in relative_name.split("--"))
-        )
-        if (
-            output_path.is_absolute()
-            or not output_path.parts
-            or any(part in {".", ".."} for part in output_path.parts)
-            or UNRESOLVED_PLACEHOLDER_PATTERN.search(str(output_path))
+        source_content = item.read_text(encoding="utf-8")
+        used_expansions = [
+            expansion for expansion in template.expansions if expansion.placeholder in relative_name
+        ]
+        if any(
+            expansion.placeholder in source_content and expansion not in used_expansions
+            for expansion in template.expansions
         ):
-            raise AzengError(f"Template '{template.name}' contains an unsafe output path.")
-        content = _replace_placeholders(item.read_text(encoding="utf-8"), replacements)
-        if UNRESOLVED_PLACEHOLDER_PATTERN.search(content):
-            raise AzengError(f"Template '{template.name}' contains an undeclared placeholder.")
-        if any(existing_path == output_path for existing_path, _ in rendered):
-            raise AzengError(f"Template '{template.name}' renders duplicate path '{output_path}'.")
-        rendered.append((output_path, content))
+            raise AzengError(
+                f"Template '{template.name}' uses an expansion placeholder in file content "
+                "without including it in the output path."
+            )
+
+        expansion_values = {
+            expansion.placeholder: replacements[
+                next(
+                    variable.placeholder
+                    for variable in template.variables
+                    if variable.name == expansion.variable
+                )
+            ].split(",")
+            for expansion in used_expansions
+        }
+        contexts = (
+            (
+                dict(zip(expansion_values, values, strict=True))
+                for values in product(*expansion_values.values())
+            )
+            if expansion_values
+            else ({},)
+        )
+        for context in contexts:
+            file_replacements = replacements | context
+            output_path = Path(
+                *(
+                    _replace_placeholders(part, file_replacements)
+                    for part in relative_name.split("--")
+                )
+            )
+            if (
+                output_path.is_absolute()
+                or not output_path.parts
+                or any(part in {".", ".."} for part in output_path.parts)
+                or UNRESOLVED_PLACEHOLDER_PATTERN.search(str(output_path))
+            ):
+                raise AzengError(f"Template '{template.name}' contains an unsafe output path.")
+            content = _replace_placeholders(source_content, file_replacements)
+            if UNRESOLVED_PLACEHOLDER_PATTERN.search(content):
+                raise AzengError(f"Template '{template.name}' contains an undeclared placeholder.")
+            if any(existing_path == output_path for existing_path, _ in rendered):
+                raise AzengError(
+                    f"Template '{template.name}' renders duplicate path '{output_path}'."
+                )
+            rendered.append((output_path, content))
 
     if not rendered:
         raise AzengError(f"Template '{template.name}' does not contain any renderable files.")

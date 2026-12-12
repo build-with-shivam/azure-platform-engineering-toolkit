@@ -42,11 +42,25 @@ The implementation sequence and current status are:
    the generated project. Local generation, lint, formatting, tests and workflow
    YAML parsing pass; the local Docker daemon was unavailable, so the container
    build and new hosted CI job still need execution.
+6. **In progress:** add an opt-in Azure Container Apps path using pinned AVM
+   modules, environment-specific parameters and naming, an ACR image build,
+   managed-identity image pulls, Azure Monitor observability, and Azure CLI
+   what-if plus explicit deployment confirmation. Generated-project Bicep and
+   parameter-file validation, shell syntax, and API tests pass locally. Cloud
+   deployment still requires a user subscription and credentials and has not
+   been run here.
+7. **Implemented initial slice:** standalone VM Bicep scaffolding and
+   `azeng create vm`, with environment parameter files, a pinned AVM, generated
+   Bicep CI, Azure CLI subscription discovery, what-if, and confirmation. Bicep
+   compilation/lint and generated parameter validation pass locally; no live VM
+   deployment was performed.
 
 Phase 2 remains in progress until the generated container build and CI validation
-pass. Azure deployment targets, additional workload templates, organization
-customization, and infrastructure/security/observability patterns remain future
-work and are not part of this milestone.
+pass. The Container Apps and VM paths are initial deployment capabilities, not
+claims that all resources or hosting models are supported. Terraform, App
+Service, SQL Database, additional workload templates, organization
+customization, and expanded infrastructure/security/observability patterns
+remain future work.
 
 Phase 2 will also introduce maintained release notes in `CHANGELOG.md` for every
 published Golden Path feature and breaking change.

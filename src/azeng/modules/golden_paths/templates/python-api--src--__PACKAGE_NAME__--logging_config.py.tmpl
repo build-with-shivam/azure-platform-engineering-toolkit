@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 from datetime import UTC, datetime
 
@@ -32,3 +33,20 @@ def configure_logging(level: str) -> None:
     handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(JsonFormatter())
     logging.basicConfig(level=level, handlers=[handler], force=True)
+
+
+def configure_telemetry() -> None:
+    """Export application telemetry to Azure Monitor when configured."""
+    if not os.getenv("APPLICATIONINSIGHTS_CONNECTION_STRING"):
+        return
+
+    from azure.identity import DefaultAzureCredential
+    from microsoft.opentelemetry import use_microsoft_opentelemetry
+
+    logger_name = "__PACKAGE_NAME__"
+    use_microsoft_opentelemetry(
+        enable_azure_monitor=True,
+        azure_monitor_exporter_credential=DefaultAzureCredential(),
+        logger_name=logger_name,
+    )
+    logging.getLogger(logger_name).setLevel(logging.INFO)

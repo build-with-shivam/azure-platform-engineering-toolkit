@@ -1,0 +1,12 @@
+using '../main.bicep'
+
+param resourceGroupName = 'rg-__PROJECT_NAME__'
+param vmName = '__PROJECT_NAME__'
+param location = '__LOCATION__'
+param vmSize = '__VM_SIZE__'
+param environmentName = '__ENVIRONMENT__'
+param purpose = '__PURPOSE__'
+param adminUsername = 'azureuser'
+param sshPublicKey = 'REPLACE_WITH_YOUR_SSH_PUBLIC_KEY'
+param publicIpEnabled = false
+param sshAllowedSourceCidr = ''

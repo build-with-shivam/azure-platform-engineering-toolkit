@@ -1,6 +1,6 @@
 schema_version = 1
 name = "python-api"
-version = "1.0.0"
+version = "1.1.0"
 description = "FastAPI service with tests, Dockerfile, and local development docs."
 
 [variables.package_name]
@@ -20,3 +20,19 @@ placeholder = "__DESCRIPTION__"
 description = "Short project description used in application and package metadata."
 default = "FastAPI service with tests, a Dockerfile, and local development docs."
 pattern = "^[A-Za-z0-9][A-Za-z0-9 .,():/&-]{0,119}$"
+
+[variables.purpose]
+placeholder = "__PURPOSE__"
+description = "Workload purpose recorded in Azure resource tags."
+default = "API service"
+pattern = "^[A-Za-z0-9][A-Za-z0-9 .,():/&-]{0,119}$"
+
+[variables.environments]
+placeholder = "__ENVIRONMENTS__"
+description = "Comma-separated deployment environments."
+default = "dev"
+item_pattern = "^[a-z][a-z0-9-]{0,15}$"
+
+[expansions.environment]
+placeholder = "__ENVIRONMENT__"
+variable = "environments"

@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project_name="__PROJECT_NAME__"
+image_tag="$(date -u +%Y%m%d%H%M%S)"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+project_root="$(cd "$script_dir/../.." && pwd)"
+
+usage() {
+    echo "Usage: bash scripts/azure/deploy.sh --subscription ID --resource-group NAME --location REGION [--environment NAME]" >&2
+}
+
+subscription_id=""
+resource_group=""
+location=""
+environment="dev"
+
+while (($#)); do
+    case "$1" in
+        --subscription)
+            subscription_id="${2-}"
+            shift 2
+            ;;
+        --resource-group)
+            resource_group="${2-}"
+            shift 2
+            ;;
+        --location)
+            location="${2-}"
+            shift 2
+            ;;
+        --environment)
+            environment="${2-}"
+            shift 2
+            ;;
+        --help|-h)
+            usage
+            exit 0
+            ;;
+        *)
+            usage
+            exit 2
+            ;;
+    esac
+done
+
+if [[ -z "$subscription_id" || -z "$resource_group" || -z "$location" ]]; then
+    usage
+    exit 2
+fi
+
+if [[ ! "$environment" =~ ^[a-z][a-z0-9-]{0,15}$ ]]; then
+    echo "Environment must start with a lowercase letter and contain only lowercase letters, digits, or hyphens (up to 16 characters)." >&2
+    exit 2
+fi
+
+environments_file="$project_root/infra/bicep/environments.txt"
+if [[ ! -f "$environments_file" ]]; then
+    echo "Generated environment list is missing: $environments_file" >&2
+    exit 1
+fi
+IFS=',' read -r -a configured_environments < "$environments_file"
+environment_is_configured=false
+for configured_environment in "${configured_environments[@]}"; do
+    if [[ "$configured_environment" == "$environment" ]]; then
+        environment_is_configured=true
+        break
+    fi
+done
+if [[ "$environment_is_configured" != "true" ]]; then
+    echo "Environment '$environment' is not configured. Choose one of: ${configured_environments[*]}" >&2
+    exit 2
+fi
+
+if ! command -v az >/dev/null 2>&1; then
+    echo "Azure CLI is required. Install it and run 'az login' first." >&2
+    exit 1
+fi
+
+if ! az account show --subscription "$subscription_id" --query id --output tsv >/dev/null; then
+    echo "No active Azure login for that subscription. Run 'az login' and retry." >&2
+    exit 1
+fi
+az account set --subscription "$subscription_id"
+
+group_exists="$(az group exists \
+    --name "$resource_group" \
+    --subscription "$subscription_id" \
+    --output tsv)"
+if [[ "$group_exists" != "true" ]]; then
+    echo "Resource group '$resource_group' must exist. Create it explicitly with:" >&2
+    echo "  az group create --name '$resource_group' --location '$location' --subscription '$subscription_id'" >&2
+    exit 1
+fi
+
+confirm() {
+    local action="$1"
+    local answer
+    read -r -p "$action [y/N] " answer
+    [[ "$answer" == "y" || "$answer" == "Y" ]]
+}
+
+foundation_template="$project_root/infra/bicep/foundation.bicep"
+foundation_parameters="$project_root/infra/bicep/parameters/$environment/foundation.bicepparam"
+foundation_deployment="${project_name:0:24}-${environment}-foundation"
+
+echo "Previewing registry, Container Apps environment, and pull identity."
+az deployment group what-if \
+    --name "$foundation_deployment" \
+    --resource-group "$resource_group" \
+    --subscription "$subscription_id" \
+    --template-file "$foundation_template" \
+    --parameters "$foundation_parameters" "location=$location"
+
+if ! confirm "Deploy foundation resources to '$resource_group'?"; then
+    echo "Foundation deployment cancelled."
+    exit 1
+fi
+
+az deployment group create \
+    --name "$foundation_deployment" \
+    --resource-group "$resource_group" \
+    --subscription "$subscription_id" \
+    --template-file "$foundation_template" \
+    --parameters "$foundation_parameters" "location=$location" \
+    --output none
+
+registry_name="$(az deployment group show \
+    --name "$foundation_deployment" \
+    --resource-group "$resource_group" \
+    --subscription "$subscription_id" \
+    --query properties.outputs.registryName.value \
+    --output tsv)"
+if ! confirm "Build and push '$project_name:$image_tag' to registry '$registry_name'?"; then
+    echo "Image build cancelled. Foundation resources remain deployed."
+    exit 1
+fi
+cd "$project_root"
+if ! az acr build \
+    --registry "$registry_name" \
+    --image "$project_name:$image_tag" \
+    --file Dockerfile \
+    .; then
+    echo "ACR build failed. Verify the signed-in identity has AcrPush on '$registry_name'." >&2
+    exit 1
+fi
+
+app_template="$project_root/infra/bicep/app.bicep"
+app_parameters_file="$project_root/infra/bicep/parameters/$environment/app.bicepparam"
+app_deployment="${project_name:0:24}-${environment}-app"
+app_parameters=(
+    "location=$location"
+    "imageTag=$image_tag"
+)
+
+echo "Previewing Container App deployment."
+az deployment group what-if \
+    --name "$app_deployment" \
+    --resource-group "$resource_group" \
+    --subscription "$subscription_id" \
+    --template-file "$app_template" \
+    --parameters "$app_parameters_file" "${app_parameters[@]}"
+
+if ! confirm "Deploy the Container App to '$resource_group'?"; then
+    echo "App deployment cancelled. Foundation resources and image remain deployed."
+    exit 1
+fi
+
+az deployment group create \
+    --name "$app_deployment" \
+    --resource-group "$resource_group" \
+    --subscription "$subscription_id" \
+    --template-file "$app_template" \
+    --parameters "$app_parameters_file" "${app_parameters[@]}" \
+    --output none
+
+app_url="$(az deployment group show \
+    --name "$app_deployment" \
+    --resource-group "$resource_group" \
+    --subscription "$subscription_id" \
+    --query properties.outputs.appUrl.value \
+    --output tsv)"
+
+echo "Deployment complete: $app_url"
+echo "Check service health: curl --fail '$app_url/health'"
+echo "Check readiness:      curl --fail '$app_url/ready'"

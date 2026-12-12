@@ -26,5 +26,14 @@ jobs:
         run: ruff format --check .
       - name: Test
         run: pytest
+      - name: Validate Bicep templates
+        run: |
+          az bicep build --file infra/bicep/foundation.bicep
+          az bicep lint --file infra/bicep/foundation.bicep
+          az bicep build --file infra/bicep/app.bicep
+          az bicep lint --file infra/bicep/app.bicep
+          for parameters in infra/bicep/parameters/*/*.bicepparam; do
+            az bicep build-params --file "$parameters" --stdout > /dev/null
+          done
       - name: Build container
         run: docker build --tag __PROJECT_NAME__ .

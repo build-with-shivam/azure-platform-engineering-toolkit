@@ -15,6 +15,8 @@ def test_help_lists_phase_one_commands():
     assert "info" in result.stdout
     assert "config" in result.stdout
     assert "doctor" in result.stdout
+    assert "infra" in result.stdout
+    assert "create" in result.stdout
 
 
 def test_version_command():

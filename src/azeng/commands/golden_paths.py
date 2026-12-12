@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Annotated
 
@@ -49,15 +50,45 @@ def generate(
         list[str] | None,
         typer.Option("--var", help="Template variable in KEY=VALUE format; may be repeated."),
     ] = None,
+    no_prompt: Annotated[
+        bool,
+        typer.Option("--no-prompt", help="Use defaults for unspecified template variables."),
+    ] = False,
 ) -> None:
     """Generate a project from a packaged template without overwriting files."""
-    destination = generate_project(template, name, output, _parse_variables(variables))
+    supplied = _parse_variables(variables)
+    if not no_prompt and sys.stdin.isatty():
+        template_metadata = next(
+            (item for item in discover_templates() if item.name == template),
+            None,
+        )
+        if template_metadata is not None:
+            supplied = _prompt_variables(template_metadata, supplied)
+
+    destination = generate_project(template, name, output, supplied)
     typer.echo(f"Created {template} project at {destination}")
     typer.echo(f"Next: cd {destination} && python -m pip install -e '.[dev]'")
 
 
 def _customizable_variables(template: Template) -> tuple[TemplateVariable, ...]:
     return tuple(variable for variable in template.variables if variable.source is None)
+
+
+def _prompt_variables(template: Template, supplied: dict[str, str]) -> dict[str, str]:
+    values = supplied.copy()
+    for variable in _customizable_variables(template):
+        if variable.name in values:
+            continue
+        prompt = variable.description
+        if variable.default is None:
+            values[variable.name] = typer.prompt(prompt)
+        else:
+            values[variable.name] = typer.prompt(
+                prompt,
+                default=variable.default,
+                show_default=True,
+            )
+    return values
 
 
 def _parse_variables(assignments: list[str] | None) -> dict[str, str]:

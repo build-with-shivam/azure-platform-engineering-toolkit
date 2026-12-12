@@ -31,9 +31,16 @@ Settings are read from environment variables:
 | `APP_SERVICE_NAME` | `__PROJECT_NAME__` | Service name shown in API metadata and logs |
 | `APP_ENVIRONMENT` | `development` | Deployment environment included in logs |
 | `APP_LOG_LEVEL` | `INFO` | Standard Python logging level |
+| `APPLICATIONINSIGHTS_CONNECTION_STRING` | unset | Enables Azure Monitor OpenTelemetry export |
+| `AZURE_CLIENT_ID` | unset | Selects the user-assigned identity for Azure authentication |
 
 Application request and error logs are emitted as JSON to standard error,
-including request method, path, status code and duration.
+including request method, path, status code and duration. If an Application
+Insights connection string is configured, the Microsoft OpenTelemetry Distro
+also exports request traces, dependency telemetry, metrics and application logs
+to Azure Monitor using `DefaultAzureCredential`. The generated deployment
+assigns the app identity the `Monitoring Metrics Publisher` role and disables
+local authentication on Application Insights.
 
 ## Test
 
@@ -54,9 +61,110 @@ The included GitHub Actions workflow runs linting, formatting, tests and a
 Docker image build on pushes and pull requests. It does not require Azure
 credentials.
 
+## Deploy to Azure Container Apps
+
+The `infra/bicep` templates use pinned Azure Verified Modules (AVM) to create
+an Azure Container Registry, a Container Apps environment, a user-assigned
+image-pull identity, a Log Analytics workspace, a workspace-based Application
+Insights component, and the Container App. Container Apps environment console
+and system logs plus metrics are routed to the workspace with diagnostic
+settings. The registry admin account is disabled. The Container App pulls its
+private image using managed identity.
+Environment-specific parameter files live under
+`infra/bicep/parameters/<environment>/`; generated defaults use `dev`.
+Resource names and tags include the workload and selected environment. The
+workload purpose is included in resource tags, not forced into Azure names.
+Application Insights and Log Analytics retain data for 30 days by default.
+Azure Monitor ingestion and retention can incur charges.
+Alerts and notification destinations are intentionally not provisioned yet;
+they require an owner-configured action group.
+
+Prerequisites:
+
+- Azure CLI with Bicep support (`az bicep version`)
+- An Azure subscription and permission to create a resource group
+- `Contributor` and `Role Based Access Control Administrator` (or equivalent
+  narrowly scoped permissions) on the target resource group
+- `AcrPush` on the dedicated target resource group (or generated registry) for
+  the image build step
+
+Authenticate locally and explicitly select the subscription:
+
+```bash
+az login
+az account set --subscription "<subscription-id>"
+az group create --name "<resource-group>" --location "<azure-region>" \
+  --subscription "<subscription-id>"
+```
+
+For a dedicated resource group, an administrator can grant the signed-in user
+image push access before deployment. This is a separate, explicit role
+assignment:
+
+```bash
+principal_id="$(az ad signed-in-user show --query id --output tsv)"
+az role assignment create \
+  --assignee-object-id "$principal_id" \
+  --assignee-principal-type User \
+  --role AcrPush \
+  --scope "/subscriptions/<subscription-id>/resourceGroups/<resource-group>"
+```
+
+Build the templates, preview and deploy the foundation, build/push the image
+with Azure Container Registry Tasks, then preview and deploy the app:
+
+```bash
+az bicep build --file infra/bicep/foundation.bicep
+az bicep build --file infra/bicep/app.bicep
+bash scripts/azure/deploy.sh \
+  --subscription "<subscription-id>" \
+  --resource-group "<resource-group>" \
+  --location "<azure-region>" \
+  --environment dev
+```
+
+For another generated environment, replace `dev` with one of the names in
+`infra/bicep/environments.txt`. Every configured environment has foundation and
+app `.bicepparam` files. Validate them with:
+
+```bash
+for parameters in infra/bicep/parameters/*/*.bicepparam; do
+  az bicep build-params --file "$parameters" --stdout > /dev/null
+done
+```
+
+The script previews and asks for confirmation before deploying the foundation,
+building the image, and deploying the app. It does not create the resource group,
+store credentials, or delete resources. Azure resources may incur charges;
+remove the resource group only when you are certain it contains nothing you need.
+
+The generated project uses local Azure CLI authentication. For automated
+deployments, configure GitHub Actions OpenID Connect federation and grant a
+dedicated deployment identity least-privilege access; do not add client secrets
+to the repository.
+
+When run in an interactive terminal, generation asks for workload purpose and
+environment names. Non-interactive generation uses `dev` by default, or accepts
+explicit values:
+
+```bash
+azeng golden-path generate python-api --name orders-api \
+  --var "purpose=Order processing API" \
+  --var "environments=dev,test,prod" \
+  --no-prompt
+```
+
+Environment names must start with a lowercase letter and contain only lowercase
+letters, digits, or hyphens (up to 16 characters).
+
+For local telemetry export, set `APPLICATIONINSIGHTS_CONNECTION_STRING` and
+authenticate with an Azure identity that has `Monitoring Metrics Publisher`
+access to the Application Insights resource. Do not commit the connection
+string or other credentials.
+
 ## Next steps
 
 - Add your API routes and application logic.
 - Configure deployment and secrets in your hosting environment; do not commit credentials.
 - Extend the CI workflow with checks appropriate to your repository.
-- Add infrastructure definitions and a deployment target when your platform requires them.
+- Extend the Bicep foundation with your platform's network, policy and monitoring requirements.

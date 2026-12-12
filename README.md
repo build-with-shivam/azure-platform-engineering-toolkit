@@ -4,9 +4,9 @@ An open-source, modular toolkit for Azure platform engineering teams. The projec
 standardizes engineering workflows across infrastructure automation, Azure DevOps,
 governance, cloud operations, golden paths and future agentic automation.
 
-> **Status:** Phase 1 is complete and Phase 2 is in progress with an initial
-> Python API Golden Path. Azure SDK functionality and the remaining modules are
-> planned, not yet implemented.
+> **Status:** Phase 1 is complete. Phase 2 includes the Python API Golden Path
+> and an initial VM infrastructure path. Azure SDK integrations and additional
+> resource components are planned, not yet implemented.
 
 ## Implemented capabilities
 
@@ -15,21 +15,19 @@ governance, cloud operations, golden paths and future agentic automation.
 - TOML configuration with environment overrides and secret-safe output.
 - Python API Golden Path with environment-based settings, health/readiness
   endpoints, structured application JSON logs, consistent errors, tests, Docker
-  support and generated GitHub Actions CI.
+  support, generated GitHub Actions CI, and an Azure Container Apps deployment
+  path using Bicep and Azure Verified Modules. The deployment scaffold supports
+  configurable workload purpose, environment-specific parameter files, and
+  environment-aware Azure names and tags, Log Analytics, and Application
+  Insights telemetry.
+- Plug-and-play VM provisioning with `azeng create vm`, using the active Azure
+  CLI login. Users can optionally scaffold editable infrastructure code
+  separately. VM deployments preview changes before confirmation and default
+  to private networking without a public IP.
 - Structured logging and expected error handling.
 - Local prerequisite checks that do not require Azure credentials.
 - Unit and integration tests, linting and pull-request CI.
 
-## Installation
-
-Requires Python 3.11 or newer.
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-```
 
 ## Quick start
 
@@ -41,7 +39,17 @@ azeng config show
 azeng doctor
 azeng golden-path list
 azeng golden-path generate python-api --name orders-api --output ./generated
+azeng infra scaffold vm --name build-agent --output ./generated --no-prompt
 ```
+
+`azeng create vm` provisions a VM directly; you do not need to scaffold a
+project or choose an infrastructure tool. It uses Azure CLI authentication,
+previews the changes, and asks before deploying. VM defaults can be changed
+with flags such as `--location`, `--size`, `--resource-group`, and
+`--environment`. A public IP is opt-in and requires a restricted
+`--ssh-source-cidr`. Use `azeng infra scaffold vm` only when you want editable
+infrastructure code without deploying. Azure CLI is required only for
+deployment.
 
 ## Configuration
 

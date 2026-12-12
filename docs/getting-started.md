@@ -4,7 +4,8 @@
 
 - Python 3.11 or newer
 - Git for development
-- Optional: Azure CLI, Terraform and Docker for relevant future workflows
+- Optional for VM deployments: Azure CLI and an active `az login` session
+- Optional for Python API development: Docker
 
 ## Install for development
 
@@ -32,7 +33,10 @@ List available templates and create a Python API starter:
 ```bash
 azeng golden-path list
 azeng golden-path generate python-api --name orders-api --output ./generated \
-  --var "description=Orders API service"
+  --var "description=Orders API service" \
+  --var "purpose=Order processing API" \
+  --var "environments=dev,test,prod" \
+  --no-prompt
 cd ./generated/orders-api
 python -m venv .venv
 source .venv/bin/activate
@@ -44,11 +48,57 @@ The generated service includes liveness (`/health`) and readiness (`/ready`)
 endpoints, environment-based settings, structured JSON request/error logs,
 consistent HTTP errors, pytest tests, Ruff tooling, a Dockerfile and a GitHub
 Actions workflow. The generated CI runs linting, formatting, tests and a
-container build without Azure credentials. The generator creates a new
+container build, and validates Bicep templates and parameter files without Azure
+credentials. The optional Azure Container Apps path provisions Azure Monitor
+diagnostics, a Log Analytics workspace and workspace-based Application Insights.
+The API exports OpenTelemetry data using a user-assigned managed identity. The
+generator creates a new
 `<output>/<name>` directory and refuses to overwrite an existing destination.
 Templates are discovered from versioned TOML manifests. Use repeatable
 `--var KEY=VALUE` options for manifest-declared custom values; unsupported
 variables and values outside the declared constraints are rejected.
+Interactive generation asks for customizable values when run in a terminal.
+For the Python API, `purpose` is used as an Azure resource tag, and
+`environments` is a comma-separated list that generates environment-specific
+Bicep parameter files. If omitted, the generated deployment defaults to `dev`.
+
+## Deploy or scaffold a VM
+
+To provision a VM directly, sign in to Azure and run:
+
+```bash
+az login
+azeng create vm --name build-agent
+```
+
+The command uses the active Azure CLI subscription and prompts for any
+unspecified settings with sensible defaults. It previews the deployment and
+asks for confirmation before creating resources. You do not need to scaffold a
+project or choose an infrastructure tool. Use flags to override defaults, and
+`--yes` to skip the final prompt in reviewed automation runs.
+
+```bash
+azeng create vm --name build-agent --location eastus --size Standard_B2s \
+  --ssh-public-key-file ~/.ssh/id_ed25519.pub
+```
+
+Defaults are `eastus`, `Standard_B2s`, `dev`, `azureuser`, and resource group
+`rg-<vm-name>`. No public IP is created by default; enabling one requires
+`--public-ip --ssh-source-cidr <your-ip-or-cidr>` so SSH is not open to the
+internet.
+The default private VM also has no outbound internet route; attach it to an
+approved network and configure NAT or firewall egress if the workload requires
+outbound connectivity.
+
+To get editable infrastructure code without deploying, use the separate
+scaffolding command:
+
+```bash
+azeng infra scaffold vm --name build-agent --output ./generated --no-prompt
+```
+
+This code-only path currently generates a Bicep project, including environment
+parameter files, documentation, and Bicep CI.
 
 ## Run validation
 
