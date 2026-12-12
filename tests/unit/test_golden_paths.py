@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from azeng.cli import app
 from azeng.core.exceptions import AzengError
-from azeng.modules.golden_paths.generator import generate_project
+from azeng.modules.golden_paths.generator import discover_templates, generate_project
 
 runner = CliRunner()
 
@@ -15,6 +15,8 @@ def test_list_templates():
 
     assert result.exit_code == 0
     assert "python-api" in result.stdout
+    assert "v1.0.0" in result.stdout
+    assert "description" in result.stdout
 
 
 def test_generate_python_api_project(tmp_path: Path):
@@ -49,6 +51,83 @@ def test_generate_python_api_project(tmp_path: Path):
             contents = generated_file.read_text(encoding="utf-8")
             assert "__PROJECT_NAME__" not in contents
             assert "__PACKAGE_NAME__" not in contents
+            assert "__DESCRIPTION__" not in contents
+
+
+def test_generate_supports_manifest_declared_variables(tmp_path: Path):
+    result = runner.invoke(
+        app,
+        [
+            "golden-path",
+            "generate",
+            "python-api",
+            "--name",
+            "inventory-api",
+            "--output",
+            str(tmp_path),
+            "--var",
+            "description=Inventory management service",
+        ],
+    )
+
+    project = tmp_path / "inventory-api"
+    assert result.exit_code == 0
+    assert 'description = "Inventory management service"' in (project / "pyproject.toml").read_text(
+        encoding="utf-8"
+    )
+    assert 'description="Inventory management service"' in (
+        project / "src/inventory_api/main.py"
+    ).read_text(encoding="utf-8")
+    assert "Inventory management service" in (project / "README.md").read_text(encoding="utf-8")
+
+
+def test_generate_rejects_duplicate_cli_variables(tmp_path: Path):
+    result = runner.invoke(
+        app,
+        [
+            "golden-path",
+            "generate",
+            "python-api",
+            "--name",
+            "inventory-api",
+            "--output",
+            str(tmp_path),
+            "--var",
+            "description=First value",
+            "--var",
+            "description=Second value",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "provided more than once" in result.output
+
+
+def test_generation_rejects_unknown_template_variables(tmp_path: Path):
+    with pytest.raises(AzengError, match="Unknown or non-configurable"):
+        generate_project(
+            "python-api",
+            "sample-api",
+            tmp_path,
+            variables={"unknown": "value"},
+        )
+
+
+def test_generation_rejects_invalid_template_variable_values(tmp_path: Path):
+    with pytest.raises(AzengError, match="Invalid value for template variable"):
+        generate_project(
+            "python-api",
+            "sample-api",
+            tmp_path,
+            variables={"description": 'Unsafe "description"'},
+        )
+
+
+def test_discovery_rejects_unsupported_manifest_schema(tmp_path: Path):
+    (tmp_path / "example--manifest.toml").write_text("schema_version = 2\n", encoding="utf-8")
+
+    with pytest.raises(AzengError, match="Unsupported schema_version"):
+        discover_templates(tmp_path)
 
 
 def test_generation_does_not_overwrite_existing_destination(tmp_path: Path):

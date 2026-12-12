@@ -35,7 +35,10 @@ The implementation sequence and current status are:
 2. **Implemented:** generated-project Ruff tooling and local development docs.
 3. **Implemented:** generated GitHub Actions workflow for lint, formatting,
    tests and a Docker image build.
-4. **In progress:** toolkit CI now generates, installs, lints, tests and builds
+4. **Implemented:** versioned TOML manifests drive template discovery and declare
+   supported variables; the Python API exposes a validated project description
+   override through `--var`.
+5. **In progress:** toolkit CI now generates, installs, lints, tests and builds
    the generated project. Local generation, lint, formatting, tests and workflow
    YAML parsing pass; the local Docker daemon was unavailable, so the container
    build and new hosted CI job still need execution.

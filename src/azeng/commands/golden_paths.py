@@ -8,7 +8,9 @@ from typing import Annotated
 import typer
 
 from azeng.modules.golden_paths.generator import (
-    BUILTIN_TEMPLATES,
+    Template,
+    TemplateVariable,
+    discover_templates,
     generate_project,
 )
 
@@ -17,10 +19,18 @@ golden_path_app = typer.Typer(help="Generate standardized project starters.")
 
 @golden_path_app.command("list")
 def list_templates() -> None:
-    """List available built-in project templates."""
+    """List available packaged project templates."""
+    templates = discover_templates()
+    if not templates:
+        typer.echo("No Golden Path templates are available.")
+        return
+
     typer.echo("Available Golden Path templates:")
-    for template in BUILTIN_TEMPLATES:
-        typer.echo(f"  {template.name:12} {template.description}")
+    for template in templates:
+        typer.echo(f"  {template.name} (v{template.version}) - {template.description}")
+        variables = _customizable_variables(template)
+        if variables:
+            typer.echo(f"    Customizable: {', '.join(variable.name for variable in variables)}")
 
 
 @golden_path_app.command("generate")
@@ -35,8 +45,28 @@ def generate(
             help="Parent directory where the new project directory will be created.",
         ),
     ] = Path("."),
+    variables: Annotated[
+        list[str] | None,
+        typer.Option("--var", help="Template variable in KEY=VALUE format; may be repeated."),
+    ] = None,
 ) -> None:
-    """Generate a project from a built-in template without overwriting files."""
-    destination = generate_project(template, name, output)
+    """Generate a project from a packaged template without overwriting files."""
+    destination = generate_project(template, name, output, _parse_variables(variables))
     typer.echo(f"Created {template} project at {destination}")
     typer.echo(f"Next: cd {destination} && python -m pip install -e '.[dev]'")
+
+
+def _customizable_variables(template: Template) -> tuple[TemplateVariable, ...]:
+    return tuple(variable for variable in template.variables if variable.source is None)
+
+
+def _parse_variables(assignments: list[str] | None) -> dict[str, str]:
+    variables: dict[str, str] = {}
+    for assignment in assignments or []:
+        key, separator, value = assignment.partition("=")
+        if not separator or not key:
+            raise typer.BadParameter("Template variables must use KEY=VALUE format.")
+        if key in variables:
+            raise typer.BadParameter(f"Template variable '{key}' was provided more than once.")
+        variables[key] = value
+    return variables

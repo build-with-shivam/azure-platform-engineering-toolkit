@@ -42,10 +42,20 @@ generator rather than embedding application files. The Python API milestone
 adds its application, tests, container files, documentation and CI as one
 generated repository.
 
-The current registry is built into the toolkit. Versioned template metadata,
-external/community template discovery, organization defaults and additional CI
-providers are future extension points; they are not required to generate the
-current starter and are intentionally outside the current milestone.
+Packaged templates are discovered from versioned TOML manifests that declare
+their metadata and renderable variables. The generator validates those
+declarations and accepts only variables exposed by the selected template.
+Discovery currently covers packaged templates; external/community sources,
+organization defaults and additional CI providers remain future extension
+points.
+
+Each manifest declares `schema_version`, template `name`, semantic `version`,
+`description`, and `[variables.<name>]` entries. Variables define a placeholder,
+description, optional default, and validation pattern; derived values such as
+`project_name` and `package_name` declare a built-in `source`. Renderable files
+use the `<template-name>--<relative-path-with--separators>.tmpl` naming
+convention. The CLI exposes customizable manifest variables as repeatable
+`--var KEY=VALUE` options.
 
 ## Configuration
 

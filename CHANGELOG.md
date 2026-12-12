@@ -28,3 +28,5 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Expanded the Python API starter with runtime settings, JSON request/error
   logging, readiness and consistent HTTP error responses, Ruff tooling,
   generated-project GitHub Actions CI and non-root container execution.
+- Added versioned TOML manifests for Golden Path discovery and manifest-validated
+  project customization with repeatable `--var KEY=VALUE` options.

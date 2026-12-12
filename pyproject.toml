@@ -34,7 +34,7 @@ where = ["src"]
 namespaces = false
 
 [tool.setuptools.package-data]
-"azeng.modules.golden_paths" = ["templates/*.tmpl"]
+"azeng.modules.golden_paths" = ["templates/*.tmpl", "templates/*.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

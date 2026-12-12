@@ -31,7 +31,8 @@ List available templates and create a Python API starter:
 
 ```bash
 azeng golden-path list
-azeng golden-path generate python-api --name orders-api --output ./generated
+azeng golden-path generate python-api --name orders-api --output ./generated \
+  --var "description=Orders API service"
 cd ./generated/orders-api
 python -m venv .venv
 source .venv/bin/activate
@@ -45,6 +46,9 @@ consistent HTTP errors, pytest tests, Ruff tooling, a Dockerfile and a GitHub
 Actions workflow. The generated CI runs linting, formatting, tests and a
 container build without Azure credentials. The generator creates a new
 `<output>/<name>` directory and refuses to overwrite an existing destination.
+Templates are discovered from versioned TOML manifests. Use repeatable
+`--var KEY=VALUE` options for manifest-declared custom values; unsupported
+variables and values outside the declared constraints are rejected.
 
 ## Run validation
 

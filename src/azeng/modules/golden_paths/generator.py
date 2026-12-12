@@ -1,8 +1,10 @@
-"""Built-in Golden Path template discovery and project generation."""
+"""Manifest-driven Golden Path template discovery and project generation."""
 
 from __future__ import annotations
 
 import re
+import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from importlib import resources
 from importlib.resources.abc import Traversable
@@ -10,29 +12,68 @@ from pathlib import Path
 
 from azeng.core.exceptions import AzengError
 
+MANIFEST_SUFFIX = "--manifest.toml"
+MANIFEST_SCHEMA_VERSION = 1
 PROJECT_NAME_PATTERN = re.compile(r"^[A-Za-z](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9])?$")
+TEMPLATE_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
+VARIABLE_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
+PLACEHOLDER_PATTERN = re.compile(r"^__[A-Z][A-Z0-9_]*__$")
+UNRESOLVED_PLACEHOLDER_PATTERN = re.compile(r"__[A-Z][A-Z0-9_]*__")
+TEMPLATE_VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
+VALUE_SOURCES = {"project_name", "package_name"}
+
+
+@dataclass(frozen=True)
+class TemplateVariable:
+    """A declared value that can be rendered into a template."""
+
+    name: str
+    placeholder: str
+    description: str
+    default: str | None = None
+    pattern: str | None = None
+    source: str | None = None
 
 
 @dataclass(frozen=True)
 class Template:
-    """Description of a built-in project template."""
+    """Versioned metadata for a packaged Golden Path template."""
 
     name: str
+    version: str
     description: str
+    variables: tuple[TemplateVariable, ...]
 
 
-BUILTIN_TEMPLATES = (
-    Template(
-        name="python-api",
-        description="FastAPI service with tests, Dockerfile, and local development docs.",
-    ),
-)
+def discover_templates(root: Traversable | None = None) -> tuple[Template, ...]:
+    """Discover and validate templates from packaged TOML manifests."""
+    template_root = root or resources.files("azeng.modules.golden_paths.templates")
+    manifests = sorted(
+        (
+            item
+            for item in template_root.iterdir()
+            if item.is_file() and item.name.endswith(MANIFEST_SUFFIX)
+        ),
+        key=lambda item: item.name,
+    )
+    templates = tuple(_read_manifest(manifest) for manifest in manifests)
+    names = [template.name for template in templates]
+    if len(names) != len(set(names)):
+        raise AzengError("Template manifests must have unique template names.")
+    return templates
 
 
-def generate_project(template_name: str, project_name: str, output: Path) -> Path:
-    """Render a built-in template into a new, non-existing project directory."""
-    if template_name not in {template.name for template in BUILTIN_TEMPLATES}:
-        available = ", ".join(template.name for template in BUILTIN_TEMPLATES)
+def generate_project(
+    template_name: str,
+    project_name: str,
+    output: Path,
+    variables: Mapping[str, str] | None = None,
+) -> Path:
+    """Render a declared template into a new, non-existing project directory."""
+    templates = discover_templates()
+    template = next((item for item in templates if item.name == template_name), None)
+    if template is None:
+        available = ", ".join(item.name for item in templates) or "none"
         raise AzengError(f"Unknown template '{template_name}'. Available templates: {available}")
 
     if not PROJECT_NAME_PATTERN.fullmatch(project_name):
@@ -43,6 +84,10 @@ def generate_project(template_name: str, project_name: str, output: Path) -> Pat
 
     normalized_name = project_name.lower().replace("_", "-")
     package_name = normalized_name.replace("-", "_")
+    replacements = _resolve_variables(template, normalized_name, package_name, variables or {})
+    template_root = resources.files("azeng.modules.golden_paths.templates")
+    rendered_files = _render_files(template_root, template, replacements)
+
     output_root = output.expanduser()
     try:
         output_root.mkdir(parents=True, exist_ok=True)
@@ -52,14 +97,6 @@ def generate_project(template_name: str, project_name: str, output: Path) -> Pat
 
     if destination.exists() or destination.is_symlink():
         raise AzengError(f"Destination already exists: {destination}")
-
-    template_root = resources.files("azeng.modules.golden_paths.templates")
-    rendered_files = _render_files(
-        template_root,
-        template_name,
-        normalized_name,
-        package_name,
-    )
 
     try:
         destination.mkdir()
@@ -82,19 +119,146 @@ def generate_project(template_name: str, project_name: str, output: Path) -> Pat
     return destination
 
 
-def _render_files(
-    root: Traversable,
-    template_name: str,
+def _read_manifest(manifest: Traversable) -> Template:
+    try:
+        document = tomllib.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise AzengError(f"Could not read template manifest {manifest.name}: {exc}") from exc
+
+    if (
+        type(document.get("schema_version")) is not int
+        or document["schema_version"] != MANIFEST_SCHEMA_VERSION
+    ):
+        raise AzengError(
+            f"Unsupported schema_version in {manifest.name}; expected {MANIFEST_SCHEMA_VERSION}."
+        )
+
+    name = _required_string(document, "name", manifest.name)
+    if not TEMPLATE_NAME_PATTERN.fullmatch(name):
+        raise AzengError(f"Invalid template name '{name}' in {manifest.name}.")
+    if manifest.name != f"{name}{MANIFEST_SUFFIX}":
+        raise AzengError(f"Manifest filename does not match template name '{name}'.")
+
+    version = _required_string(document, "version", manifest.name)
+    if not TEMPLATE_VERSION_PATTERN.fullmatch(version):
+        raise AzengError(f"Invalid template version '{version}' in {manifest.name}.")
+
+    description = _required_string(document, "description", manifest.name)
+    raw_variables = document.get("variables", {})
+    if not isinstance(raw_variables, dict):
+        raise AzengError(f"Variables in {manifest.name} must be a TOML table.")
+
+    variables = tuple(
+        _read_variable(name, definition, manifest.name)
+        for name, definition in sorted(raw_variables.items())
+    )
+    placeholders = [variable.placeholder for variable in variables]
+    if len(placeholders) != len(set(placeholders)):
+        raise AzengError(f"Variable placeholders must be unique in {manifest.name}.")
+
+    return Template(
+        name=name,
+        version=version,
+        description=description,
+        variables=variables,
+    )
+
+
+def _read_variable(name: str, definition: object, manifest_name: str) -> TemplateVariable:
+    if not VARIABLE_NAME_PATTERN.fullmatch(name):
+        raise AzengError(f"Invalid variable name '{name}' in {manifest_name}.")
+    if not isinstance(definition, dict):
+        raise AzengError(f"Variable '{name}' in {manifest_name} must be a TOML table.")
+
+    placeholder = _required_string(definition, "placeholder", manifest_name)
+    if not PLACEHOLDER_PATTERN.fullmatch(placeholder):
+        raise AzengError(f"Invalid placeholder for variable '{name}' in {manifest_name}.")
+    description = _required_string(definition, "description", manifest_name)
+
+    default = definition.get("default")
+    if default is not None and not isinstance(default, str):
+        raise AzengError(f"Default for variable '{name}' in {manifest_name} must be a string.")
+
+    pattern = definition.get("pattern")
+    if pattern is not None:
+        if not isinstance(pattern, str):
+            raise AzengError(f"Pattern for variable '{name}' in {manifest_name} must be a string.")
+        try:
+            re.compile(pattern)
+        except re.error as exc:
+            raise AzengError(
+                f"Invalid pattern for variable '{name}' in {manifest_name}: {exc}"
+            ) from exc
+
+    source = definition.get("source")
+    if source is not None and (not isinstance(source, str) or source not in VALUE_SOURCES):
+        raise AzengError(f"Unsupported source for variable '{name}' in {manifest_name}.")
+    if source is None and pattern is None:
+        raise AzengError(f"Custom variable '{name}' in {manifest_name} must declare a pattern.")
+
+    return TemplateVariable(
+        name=name,
+        placeholder=placeholder,
+        description=description,
+        default=default,
+        pattern=pattern,
+        source=source,
+    )
+
+
+def _required_string(document: dict[str, object], key: str, manifest_name: str) -> str:
+    value = document.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise AzengError(f"'{key}' in {manifest_name} must be a non-empty string.")
+    return value
+
+
+def _resolve_variables(
+    template: Template,
     project_name: str,
     package_name: str,
-) -> list[tuple[Path, str]]:
-    replacements = {
-        "__PROJECT_NAME__": project_name,
-        "__PACKAGE_NAME__": package_name,
-    }
-    rendered: list[tuple[Path, str]] = []
+    supplied: Mapping[str, str],
+) -> dict[str, str]:
+    if any(
+        not isinstance(key, str) or not VARIABLE_NAME_PATTERN.fullmatch(key) for key in supplied
+    ):
+        raise AzengError(
+            "Template variable names must use lowercase letters, digits, or underscores."
+        )
+    if any(not isinstance(value, str) for value in supplied.values()):
+        raise AzengError("Template variable values must be strings.")
 
-    prefix = f"{template_name}--"
+    configurable = {variable.name for variable in template.variables if variable.source is None}
+    unknown = set(supplied) - configurable
+    if unknown:
+        names = ", ".join(sorted(unknown))
+        raise AzengError(f"Unknown or non-configurable template variable(s): {names}")
+
+    sources = {"project_name": project_name, "package_name": package_name}
+    replacements: dict[str, str] = {}
+    for variable in template.variables:
+        if variable.source is not None:
+            value = sources[variable.source]
+        else:
+            value = supplied.get(variable.name, variable.default)
+        if value is None:
+            raise AzengError(f"Missing required template variable '{variable.name}'.")
+        if not isinstance(value, str):
+            raise AzengError(f"Template variable '{variable.name}' must be a string.")
+        if variable.pattern is not None and re.fullmatch(variable.pattern, value) is None:
+            raise AzengError(f"Invalid value for template variable '{variable.name}'.")
+        replacements[variable.placeholder] = value
+    return replacements
+
+
+def _render_files(
+    root: Traversable,
+    template: Template,
+    replacements: dict[str, str],
+) -> list[tuple[Path, str]]:
+    rendered: list[tuple[Path, str]] = []
+    prefix = f"{template.name}--"
+
     for item in sorted(root.iterdir(), key=lambda entry: entry.name):
         if (
             not item.is_file()
@@ -106,9 +270,22 @@ def _render_files(
         output_path = Path(
             *(_replace_placeholders(part, replacements) for part in relative_name.split("--"))
         )
+        if (
+            output_path.is_absolute()
+            or not output_path.parts
+            or any(part in {".", ".."} for part in output_path.parts)
+            or UNRESOLVED_PLACEHOLDER_PATTERN.search(str(output_path))
+        ):
+            raise AzengError(f"Template '{template.name}' contains an unsafe output path.")
         content = _replace_placeholders(item.read_text(encoding="utf-8"), replacements)
+        if UNRESOLVED_PLACEHOLDER_PATTERN.search(content):
+            raise AzengError(f"Template '{template.name}' contains an undeclared placeholder.")
+        if any(existing_path == output_path for existing_path, _ in rendered):
+            raise AzengError(f"Template '{template.name}' renders duplicate path '{output_path}'.")
         rendered.append((output_path, content))
 
+    if not rendered:
+        raise AzengError(f"Template '{template.name}' does not contain any renderable files.")
     return rendered
 
 

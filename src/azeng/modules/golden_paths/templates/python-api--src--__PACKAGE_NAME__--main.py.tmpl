@@ -23,7 +23,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(configured_settings.log_level)
     app = FastAPI(
         title=configured_settings.service_name,
-        description="A starter API service.",
+        description="__DESCRIPTION__",
         version="0.1.0",
     )
     app.state.settings = configured_settings

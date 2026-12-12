@@ -1,0 +1,22 @@
+schema_version = 1
+name = "python-api"
+version = "1.0.0"
+description = "FastAPI service with tests, Dockerfile, and local development docs."
+
+[variables.package_name]
+placeholder = "__PACKAGE_NAME__"
+description = "Importable Python package name derived from the project name."
+pattern = "^[a-z][a-z0-9_]{0,62}$"
+source = "package_name"
+
+[variables.project_name]
+placeholder = "__PROJECT_NAME__"
+description = "Normalized project name derived from --name."
+pattern = "^[a-z][a-z0-9-]{0,62}$"
+source = "project_name"
+
+[variables.description]
+placeholder = "__DESCRIPTION__"
+description = "Short project description used in application and package metadata."
+default = "FastAPI service with tests, a Dockerfile, and local development docs."
+pattern = "^[A-Za-z0-9][A-Za-z0-9 .,():/&-]{0,119}$"
