@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -124,8 +125,22 @@ class AzureCliBicepProvider:
 
     @staticmethod
     def _run(command: list[str], action: str) -> str:
+        use_shell = False
+        if os.name == "nt":
+            executable = shutil.which(command[0])
+            if executable and executable.lower().endswith((".cmd", ".bat")):
+                # Windows Azure CLI installs a batch-file shim that must run through a shell.
+                command = [executable, *command[1:]]
+                use_shell = True
+
         try:
-            result = subprocess.run(command, capture_output=True, check=False, text=True)
+            result = subprocess.run(
+                command,
+                capture_output=True,
+                check=False,
+                shell=use_shell,
+                text=True,
+            )
         except OSError as exc:
             raise AzengError(f"Could not {action}: {exc}") from exc
 

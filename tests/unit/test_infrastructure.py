@@ -267,3 +267,29 @@ def test_bicep_provider_surfaces_cli_failure(monkeypatch: pytest.MonkeyPatch):
 
     with pytest.raises(AzengError, match="Not logged in"):
         AzureCliBicepProvider().resolve_subscription(None)
+
+
+@pytest.mark.parametrize("extension", [".cmd", ".bat"])
+def test_bicep_provider_runs_windows_cli_shims_through_shell(
+    extension: str,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    executable = rf"C:\Program Files\Azure CLI\wbin\az{extension}"
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append((command, kwargs))
+        return SimpleNamespace(returncode=0, stdout="subscription", stderr="")
+
+    monkeypatch.setattr("azeng.modules.infrastructure.deployment.os.name", "nt")
+    monkeypatch.setattr(
+        "azeng.modules.infrastructure.deployment.shutil.which",
+        lambda _: executable,
+    )
+    monkeypatch.setattr("azeng.modules.infrastructure.deployment.subprocess.run", fake_run)
+
+    result = AzureCliBicepProvider._run(["az", "account", "show"], "read the subscription")
+
+    assert result == "subscription"
+    assert calls[0][0] == [executable, "account", "show"]
+    assert calls[0][1]["shell"] is True
