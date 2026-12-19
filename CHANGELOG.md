@@ -6,13 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [Unreleased]
+## [0.2.0] - 2026-12-19
 
 ### Added
 
-- Allow generated Python API projects to select GitHub Actions (default) or
+- Enabled generated Python API projects to select GitHub Actions (default) or
   Azure DevOps CI and configure a hosted image or self-hosted agent.
-- Add Azure Pipelines validation for linting, formatting, tests, container
+- Added Azure Pipelines validation for linting, formatting, tests, container
   builds and Bicep validation.
 
 ## [0.1.2] - 2026-12-14
