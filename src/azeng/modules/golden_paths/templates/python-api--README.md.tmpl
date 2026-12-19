@@ -57,9 +57,18 @@ docker build -t __PROJECT_NAME__ .
 docker run --rm -p 8000:8000 __PROJECT_NAME__
 ```
 
-The included GitHub Actions workflow runs linting, formatting, tests and a
-Docker image build on pushes and pull requests. It does not require Azure
-credentials.
+The generated CI pipeline runs linting, formatting, tests, a Docker image
+build, and Bicep validation. GitHub Actions is selected by default; choose
+Azure Pipelines with `--var ci_provider=azure-devops`. Set `ci_agent` to a
+hosted image such as `ubuntu-latest` or to a self-hosted pool name (Azure
+Pipelines) or the `self-hosted` runner label (GitHub Actions). In Azure
+Pipelines, values starting with `ubuntu-`, `windows-` or `macOS-` select a
+hosted image; other values are treated as self-hosted pool names. Docker and
+Azure CLI with Bicep
+must be available on the selected agent. CI builds the container locally and
+does not publish it or require Azure credentials.
+For Azure Repos pull request validation, add a build validation branch policy
+for this pipeline.
 
 ## Deploy to Azure Container Apps
 

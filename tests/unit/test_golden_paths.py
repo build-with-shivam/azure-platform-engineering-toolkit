@@ -16,7 +16,7 @@ def test_list_templates():
 
     assert result.exit_code == 0
     assert "python-api" in result.stdout
-    assert "v1.1.0" in result.stdout
+    assert "v1.2.0" in result.stdout
     assert "description" in result.stdout
     assert "environments" in result.stdout
 
@@ -50,6 +50,7 @@ def test_generate_python_api_project(tmp_path: Path):
     assert (project / "infra/bicep/parameters/dev/foundation.bicepparam").is_file()
     assert (project / "infra/bicep/parameters/dev/app.bicepparam").is_file()
     assert (project / "scripts/azure/deploy.sh").is_file()
+    assert not (project / "azure-pipelines.yml").exists()
     assert "inventory_api.main:app" in (project / "Dockerfile").read_text(encoding="utf-8")
     foundation = (project / "infra/bicep/foundation.bicep").read_text(encoding="utf-8")
     app_template = (project / "infra/bicep/app.bicep").read_text(encoding="utf-8")
@@ -85,6 +86,7 @@ def test_generate_python_api_project(tmp_path: Path):
     assert "az account set --subscription" in deploy_script
     assert "--environment" in deploy_script
     workflow = (project / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "runs-on: ubuntu-latest" in workflow
     assert "ruff check ." in workflow
     assert "pytest" in workflow
     assert "docker build" in workflow
@@ -100,6 +102,49 @@ def test_generate_python_api_project(tmp_path: Path):
             assert "__PURPOSE__" not in contents
             assert "__ENVIRONMENTS__" not in contents
             assert "__ENVIRONMENT__" not in contents
+
+
+def test_generate_python_api_with_azure_devops_pipeline(tmp_path: Path):
+    result = runner.invoke(
+        app,
+        [
+            "golden-path",
+            "generate",
+            "python-api",
+            "--name",
+            "inventory-api",
+            "--output",
+            str(tmp_path),
+            "--var",
+            "ci_provider=azure-devops",
+            "--var",
+            "ci_agent=Private Linux Pool",
+        ],
+    )
+
+    project = tmp_path / "inventory-api"
+    pipeline = (project / "azure-pipelines.yml").read_text(encoding="utf-8")
+    assert result.exit_code == 0
+    assert (project / "azure-pipelines.yml").is_file()
+    assert not (project / ".github/workflows/ci.yml").exists()
+    assert "default: Private Linux Pool" in pipeline
+    assert "startsWith(parameters.agent, 'ubuntu-')" in pipeline
+    assert "name: ${{ parameters.agent }}" in pipeline
+    assert "ruff check ." in pipeline
+    assert "ruff format --check ." in pipeline
+    assert "pytest" in pipeline
+    assert "docker build --tag inventory-api ." in pipeline
+    assert "az bicep lint" in pipeline
+
+
+def test_generate_rejects_unsupported_ci_provider(tmp_path: Path):
+    with pytest.raises(AzengError, match="Invalid value for template variable 'ci_provider'"):
+        generate_project(
+            "python-api",
+            "inventory-api",
+            tmp_path,
+            variables={"ci_provider": "unsupported"},
+        )
 
 
 def test_generate_supports_manifest_declared_variables(tmp_path: Path):
@@ -188,7 +233,9 @@ def test_prompt_variables_uses_defaults_and_preserves_supplied_values(monkeypatc
     assert values["purpose"] == "Payments processing API"
     assert values["environments"] == "dev"
     assert "purpose" not in prompts[0].lower()
-    assert len(prompts) == 2
+    assert "CI provider: github-actions (default) or azure-devops." in prompts
+    assert "Agent image (for example ubuntu-latest) or self-hosted pool/runner label." in prompts
+    assert len(prompts) == 4
 
 
 def test_generate_rejects_duplicate_cli_variables(tmp_path: Path):

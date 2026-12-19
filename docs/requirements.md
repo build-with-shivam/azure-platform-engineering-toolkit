@@ -128,6 +128,10 @@ See [roadmap.md](roadmap.md).
 - The generated starter contains usable source, tests and run instructions.
 - Built-in templates are included in installed package distributions.
 - Tests cover generated content, invalid input and destination conflicts.
+- Python API CI provider is configurable between GitHub Actions and Azure
+  DevOps, with an agent/host input and a safe hosted default.
+- Generated CI runs lint, formatting, tests, container build, and Bicep
+  validation without publishing images or deploying Azure resources.
 - Documentation and changelog describe each released feature.
 
 Later phases require phase-specific acceptance criteria, tests and documentation
@@ -135,9 +139,9 @@ before implementation.
 
 ## 11. Out of scope
 
-The initial CLI does not create Azure resources, generate scaffolds, analyze
-pipelines, run IaC, perform governance assessments, provide cloud diagnostics or
-require an Azure account or LLM provider.
+The CI scaffold does not publish containers or deploy Azure resources.
+Pipeline analysis, governance assessments, cloud diagnostics and LLM-provider
+integrations are outside the current Golden Path scope.
 
 ## 12. Risks, assumptions and future considerations
 

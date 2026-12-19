@@ -11,7 +11,7 @@
 - GitHub Actions CI
 - Open-source governance and documentation
 
-## Phase 2: Golden Path Generator — In progress
+## Phase 2: Golden Path Generator — Implemented
 
 ### Baseline inspection
 
@@ -34,36 +34,37 @@ The implementation sequence and current status are:
    and health endpoints, consistent HTTP errors, with focused tests.
 2. **Implemented:** generated-project Ruff tooling and local development docs.
 3. **Implemented:** generated GitHub Actions workflow for lint, formatting,
-   tests and a Docker image build.
+   tests, Docker image build and Bicep validation.
 4. **Implemented:** versioned TOML manifests drive template discovery and declare
    supported variables; the Python API exposes a validated project description
    override through `--var`.
-5. **In progress:** toolkit CI now generates, installs, lints, tests and builds
-   the generated project. Local generation, lint, formatting, tests and workflow
-   YAML parsing pass; the local Docker daemon was unavailable, so the container
-   build and new hosted CI job still need execution.
-6. **In progress:** add an opt-in Azure Container Apps path using pinned AVM
-   modules, environment-specific parameters and naming, an ACR image build,
+5. **Implemented:** toolkit CI generates, installs, lints and tests the
+   generated project, validates its Bicep, and builds its container. Hosted
+   GitHub Actions CI passes.
+6. **Implemented:** optional Azure Container Apps path using pinned AVM modules,
+   environment-specific parameters and naming, an ACR image build,
    managed-identity image pulls, Azure Monitor observability, and Azure CLI
-   what-if plus explicit deployment confirmation. Generated-project Bicep and
-   parameter-file validation, shell syntax, and API tests pass locally. Cloud
-   deployment still requires a user subscription and credentials and has not
-   been run here.
+   what-if plus explicit deployment confirmation. User-confirmed deployment
+   smoke test completed.
 7. **Implemented initial slice:** standalone VM Bicep scaffolding and
    `azeng create vm`, with environment parameter files, a pinned AVM, generated
    Bicep CI, Azure CLI subscription discovery, what-if, and confirmation. Bicep
-   compilation/lint and generated parameter validation pass locally; no live VM
-   deployment was performed.
+   compilation/lint and generated parameter validation pass locally. Windows
+   Azure CLI launch handling and a live VM deployment smoke test were
+   user-confirmed.
+8. **Implemented:** generated Python API CI can target GitHub Actions (default)
+   or Azure DevOps. Users configure the agent image or self-hosted pool; both
+   pipelines lint, format, test, build the image, and validate Bicep without
+   pushing an image or deploying resources.
 
-Phase 2 remains in progress until the generated container build and CI validation
-pass. The Container Apps and VM paths are initial deployment capabilities, not
-claims that all resources or hosting models are supported. Terraform, App
-Service, SQL Database, additional workload templates, organization
-customization, and expanded infrastructure/security/observability patterns
-remain future work.
+Phase 2 is complete for the current Python API and initial VM Golden Paths. The
+Container Apps and VM paths are initial deployment capabilities, not claims
+that all resources or hosting models are supported. Terraform, App Service,
+SQL Database, additional workload templates, organization customization, and
+expanded infrastructure/security/observability patterns remain future work.
 
-Phase 2 will also introduce maintained release notes in `CHANGELOG.md` for every
-published Golden Path feature and breaking change.
+Release notes for Golden Path features and breaking changes are maintained in
+`CHANGELOG.md`.
 
 ## Phase 3: Azure DevOps Toolkit
 

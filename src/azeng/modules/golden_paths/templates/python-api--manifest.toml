@@ -1,7 +1,7 @@
 schema_version = 1
 name = "python-api"
-version = "1.1.0"
-description = "FastAPI service with tests, Dockerfile, and local development docs."
+version = "1.2.0"
+description = "FastAPI service with tests, Dockerfile, and configurable CI."
 
 [variables.package_name]
 placeholder = "__PACKAGE_NAME__"
@@ -33,6 +33,22 @@ description = "Comma-separated deployment environments."
 default = "dev"
 item_pattern = "^[a-z][a-z0-9-]{0,15}$"
 
+[variables.ci_provider]
+placeholder = "__CI_PROVIDER__"
+description = "CI provider: github-actions (default) or azure-devops."
+default = "github-actions"
+pattern = "^(github-actions|azure-devops)$"
+
+[variables.ci_agent]
+placeholder = "__CI_AGENT__"
+description = "Agent image (for example ubuntu-latest) or self-hosted pool/runner label."
+default = "ubuntu-latest"
+pattern = "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$"
+
 [expansions.environment]
 placeholder = "__ENVIRONMENT__"
 variable = "environments"
+
+[conditional_files]
+"python-api--.github--workflows--ci.yml.tmpl" = { variable = "ci_provider", value = "github-actions" }
+"python-api--azure-pipelines.yml.tmpl" = { variable = "ci_provider", value = "azure-devops" }

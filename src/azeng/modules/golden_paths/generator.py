@@ -46,6 +46,15 @@ class TemplateExpansion:
 
 
 @dataclass(frozen=True)
+class TemplateFileCondition:
+    """A manifest condition that controls whether a template file is rendered."""
+
+    filename: str
+    variable: str
+    value: str
+
+
+@dataclass(frozen=True)
 class Template:
     """Versioned metadata for a packaged Golden Path template."""
 
@@ -54,6 +63,7 @@ class Template:
     description: str
     variables: tuple[TemplateVariable, ...]
     expansions: tuple[TemplateExpansion, ...]
+    conditional_files: tuple[TemplateFileCondition, ...]
 
 
 def discover_templates(root: Traversable | None = None) -> tuple[Template, ...]:
@@ -171,6 +181,12 @@ def _read_manifest(manifest: Traversable) -> Template:
         _read_expansion(name, definition, manifest.name, variables_by_name)
         for name, definition in sorted(raw_expansions.items())
     )
+    conditional_files = _read_conditional_files(
+        document.get("conditional_files", {}),
+        manifest.name,
+        name,
+        variables_by_name,
+    )
     placeholders = [variable.placeholder for variable in variables]
     placeholders.extend(expansion.placeholder for expansion in expansions)
     if len(placeholders) != len(set(placeholders)):
@@ -182,6 +198,7 @@ def _read_manifest(manifest: Traversable) -> Template:
         description=description,
         variables=variables,
         expansions=expansions,
+        conditional_files=conditional_files,
     )
 
 
@@ -273,6 +290,48 @@ def _read_expansion(
     return TemplateExpansion(placeholder=placeholder, variable=variable_name)
 
 
+def _read_conditional_files(
+    raw_conditions: object,
+    manifest_name: str,
+    template_name: str,
+    variables: dict[str, TemplateVariable],
+) -> tuple[TemplateFileCondition, ...]:
+    if not isinstance(raw_conditions, dict):
+        raise AzengError(f"Conditional files in {manifest_name} must be a TOML table.")
+
+    conditions = []
+    for filename, definition in sorted(raw_conditions.items()):
+        if (
+            not isinstance(filename, str)
+            or Path(filename).name != filename
+            or not filename.startswith(f"{template_name}--")
+            or not filename.endswith(".tmpl")
+        ):
+            raise AzengError(f"Invalid conditional template filename in {manifest_name}.")
+        if not isinstance(definition, dict):
+            raise AzengError(
+                f"Condition for template file '{filename}' in {manifest_name} must be a TOML table."
+            )
+
+        variable_name = _required_string(definition, "variable", manifest_name)
+        variable = variables.get(variable_name)
+        value = _required_string(definition, "value", manifest_name)
+        if (
+            variable is None
+            or variable.source is not None
+            or variable.pattern is None
+            or re.fullmatch(variable.pattern, value) is None
+        ):
+            raise AzengError(
+                f"Condition for template file '{filename}' in {manifest_name} "
+                "must match a configurable variable."
+            )
+        conditions.append(
+            TemplateFileCondition(filename=filename, variable=variable_name, value=value)
+        )
+    return tuple(conditions)
+
+
 def _required_string(document: dict[str, object], key: str, manifest_name: str) -> str:
     value = document.get(key)
     if not isinstance(value, str) or not value.strip():
@@ -337,6 +396,8 @@ def _render_files(
 ) -> list[tuple[Path, str]]:
     rendered: list[tuple[Path, str]] = []
     prefix = f"{template.name}--"
+    conditional_files = {condition.filename: condition for condition in template.conditional_files}
+    variables = {variable.name: variable for variable in template.variables}
 
     for item in sorted(root.iterdir(), key=lambda entry: entry.name):
         if (
@@ -344,6 +405,9 @@ def _render_files(
             or not item.name.startswith(prefix)
             or not item.name.endswith(".tmpl")
         ):
+            continue
+        condition = conditional_files.get(item.name)
+        if condition and replacements[variables[condition.variable].placeholder] != condition.value:
             continue
         relative_name = item.name.removesuffix(".tmpl").removeprefix(prefix)
         source_content = item.read_text(encoding="utf-8")

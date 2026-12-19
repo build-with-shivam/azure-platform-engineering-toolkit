@@ -43,11 +43,12 @@ adds its application, tests, container files, documentation and CI as one
 generated repository.
 
 Packaged templates are discovered from versioned TOML manifests that declare
-their metadata and renderable variables. The generator validates those
-declarations and accepts only variables exposed by the selected template.
-Discovery currently covers packaged templates; external/community sources,
-organization defaults and additional CI providers remain future extension
-points.
+their metadata, renderable variables, and optional conditional files. The
+generator validates those declarations and accepts only variables exposed by
+the selected template. The Python API manifest selects GitHub Actions by
+default or Azure Pipelines through a declared CI provider variable. Discovery
+currently covers packaged templates; external/community sources and
+organization defaults remain future extension points.
 
 Each manifest declares `schema_version`, template `name`, semantic `version`,
 `description`, and `[variables.<name>]` entries. Variables define a placeholder,
@@ -57,7 +58,9 @@ use the `<template-name>--<relative-path-with--separators>.tmpl` naming
 convention. The CLI exposes customizable manifest variables as repeatable
 `--var KEY=VALUE` options. List variables may define `item_pattern`; manifest
 expansions can render files once per list item, which is used to create
-environment-specific Bicep parameter files.
+environment-specific Bicep parameter files. Conditional file declarations
+select provider-specific pipeline definitions from the same Golden Path without
+duplicating application scaffolding.
 
 The Python API also includes an opt-in Azure Container Apps deployment path.
 Pinned AVM modules provision the registry, managed environment and user-assigned

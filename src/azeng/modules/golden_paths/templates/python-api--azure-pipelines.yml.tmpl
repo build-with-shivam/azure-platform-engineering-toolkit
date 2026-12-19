@@ -1,0 +1,40 @@
+trigger:
+  - main
+
+parameters:
+  - name: agent
+    displayName: Agent image or self-hosted pool name
+    type: string
+    default: __CI_AGENT__
+
+pool:
+  ${{ if or(startsWith(parameters.agent, 'ubuntu-'), startsWith(parameters.agent, 'windows-'), startsWith(parameters.agent, 'macOS-')) }}:
+    vmImage: ${{ parameters.agent }}
+  ${{ else }}:
+    name: ${{ parameters.agent }}
+
+steps:
+  - checkout: self
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.12'
+      addToPath: true
+  - script: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+    displayName: Install dependencies
+  - script: ruff check .
+    displayName: Lint
+  - script: ruff format --check .
+    displayName: Check formatting
+  - script: pytest
+    displayName: Run tests
+  - script: docker build --tag __PROJECT_NAME__ .
+    displayName: Build container
+  - bash: |
+      az bicep build --file infra/bicep/foundation.bicep
+      az bicep lint --file infra/bicep/foundation.bicep
+      az bicep build --file infra/bicep/app.bicep
+      az bicep lint --file infra/bicep/app.bicep
+      for parameters in infra/bicep/parameters/*/*.bicepparam; do
+        az bicep build-params --file "$parameters" --stdout > /dev/null
+      done
+    displayName: Validate Bicep templates

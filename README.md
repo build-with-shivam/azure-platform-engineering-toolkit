@@ -15,11 +15,11 @@ governance, cloud operations, golden paths and future agentic automation.
 - TOML configuration with environment overrides and secret-safe output.
 - Python API Golden Path with environment-based settings, health/readiness
   endpoints, structured application JSON logs, consistent errors, tests, Docker
-  support, generated GitHub Actions CI, and an Azure Container Apps deployment
-  path using Bicep and Azure Verified Modules. The deployment scaffold supports
-  configurable workload purpose, environment-specific parameter files, and
-  environment-aware Azure names and tags, Log Analytics, and Application
-  Insights telemetry.
+  support, generated CI for GitHub Actions (default) or Azure DevOps, and an
+  Azure Container Apps deployment path using Bicep and Azure Verified Modules.
+  The deployment scaffold supports configurable workload purpose,
+  environment-specific parameter files, environment-aware Azure names and tags,
+  Log Analytics, and Application Insights telemetry.
 - Plug-and-play VM provisioning with `azeng create vm`, using the active Azure
   CLI login. Users can optionally scaffold editable infrastructure code
   separately. VM deployments preview changes before confirmation and default
@@ -50,6 +50,18 @@ with flags such as `--location`, `--size`, `--resource-group`, and
 `--ssh-source-cidr`. Use `azeng infra scaffold vm` only when you want editable
 infrastructure code without deploying. Azure CLI is required only for
 deployment.
+
+Choose the generated Python API CI provider and agent with template variables.
+GitHub Actions defaults to `ubuntu-latest`; Azure DevOps can use a hosted image
+or a self-hosted agent pool:
+
+```bash
+azeng golden-path generate python-api --name orders-api --output ./generated \
+  --var ci_provider=azure-devops --var ci_agent=ubuntu-latest
+```
+
+Both generated pipelines run lint, formatting, tests, container build, and
+Bicep validation. They do not publish images or deploy Azure resources.
 
 ## Configuration
 
@@ -90,7 +102,7 @@ for project context.
 ## Roadmap
 
 1. Foundation and CLI — implemented
-2. Golden Path Generator — Python API template and generated-project CI in progress
+2. Golden Path Generator — Python API, provider-selectable CI, and initial Azure deployment paths
 3. Azure DevOps Toolkit
 4. Infrastructure Automation
 5. Security and Governance

@@ -46,10 +46,13 @@ uvicorn orders_api.main:app --reload
 
 The generated service includes liveness (`/health`) and readiness (`/ready`)
 endpoints, environment-based settings, structured JSON request/error logs,
-consistent HTTP errors, pytest tests, Ruff tooling, a Dockerfile and a GitHub
-Actions workflow. The generated CI runs linting, formatting, tests and a
-container build, and validates Bicep templates and parameter files without Azure
-credentials. The optional Azure Container Apps path provisions Azure Monitor
+consistent HTTP errors, pytest tests, Ruff tooling, and a Dockerfile. Generated
+CI defaults to GitHub Actions; select Azure DevOps and configure the agent with
+`--var ci_provider=azure-devops --var ci_agent=ubuntu-latest`. Both pipelines
+run linting, formatting, tests, a container build, and Bicep validation. They do
+not publish images or deploy Azure resources. For Azure Repos pull request
+validation, configure a build validation branch policy. The optional Azure
+Container Apps path provisions Azure Monitor
 diagnostics, a Log Analytics workspace and workspace-based Application Insights.
 The API exports OpenTelemetry data using a user-assigned managed identity. The
 generator creates a new
