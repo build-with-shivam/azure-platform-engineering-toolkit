@@ -1,0 +1,9 @@
+schema_version = 1
+name = "infra-bicep"
+version = "1.0.0"
+description = "Azure Bicep infrastructure repository with validation CI and trunk-based contribution guidance."
+
+[variables.project_name]
+placeholder = "__PROJECT_NAME__"
+description = "Generated repository and infrastructure project name."
+source = "project_name"

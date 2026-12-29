@@ -1,0 +1,15 @@
+# Contributing
+
+This repository uses a trunk-based workflow. Keep `main` releasable; create a
+short-lived branch from `main`, open a pull request, and merge after CI passes.
+Use prefixes such as `feature/`, `fix/`, or `chore/` for branch names.
+
+Validate Bicep locally before opening a pull request:
+
+```bash
+az bicep build --file infra/bicep/main.bicep
+az bicep lint --file infra/bicep/main.bicep
+```
+
+Do not commit credentials, generated deployment outputs, or environment-specific
+secrets. Review deployment what-if output before applying infrastructure.

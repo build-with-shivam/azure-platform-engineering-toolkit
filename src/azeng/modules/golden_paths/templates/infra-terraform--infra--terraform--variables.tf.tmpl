@@ -1,0 +1,24 @@
+variable "name_prefix" {
+  description = "Lowercase prefix for Azure resource names."
+  type        = string
+  default     = "azeng"
+
+  validation {
+    condition     = can(regex("^[a-z0-9]{3,16}$", var.name_prefix))
+    error_message = "name_prefix must be 3 to 16 lowercase letters or numbers."
+  }
+}
+
+variable "location" {
+  description = "Azure region for resources."
+  type        = string
+  default     = "eastus"
+}
+
+variable "tags" {
+  description = "Tags applied to resources."
+  type        = map(string)
+  default = {
+    managed-by = "terraform"
+  }
+}

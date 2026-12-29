@@ -1,0 +1,16 @@
+# Contributing
+
+This repository uses a trunk-based workflow. Keep `main` releasable; create a
+short-lived branch from `main`, open a pull request, and merge after CI passes.
+Use prefixes such as `feature/`, `fix/`, or `chore/` for branch names.
+
+Format and validate Terraform locally before opening a pull request:
+
+```bash
+terraform -chdir=infra/terraform fmt -check -recursive
+terraform -chdir=infra/terraform init -backend=false -input=false
+terraform -chdir=infra/terraform validate
+```
+
+Do not commit credentials, state files, generated plans, or environment-specific
+secret values. Review the plan before applying infrastructure.

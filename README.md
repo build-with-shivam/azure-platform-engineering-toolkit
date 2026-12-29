@@ -24,6 +24,10 @@ governance, cloud operations, golden paths and future agentic automation.
   CLI login. Users can optionally scaffold editable infrastructure code
   separately. VM deployments preview changes before confirmation and default
   to private networking without a public IP.
+- GitHub infrastructure repository creation with `azeng rs bicep` or
+  `azeng rs terraform`. These commands generate a versioned
+  infrastructure Golden Path, initialize and push a Git repository, and apply
+  trunk-based protection to `main` when supported by the GitHub plan.
 - Structured logging and expected error handling.
 - Local prerequisite checks that do not require Azure credentials.
 - Unit and integration tests, linting and pull-request CI.
@@ -40,7 +44,21 @@ azeng doctor
 azeng golden-path list
 azeng golden-path generate python-api --name orders-api --output ./generated
 azeng infra scaffold vm --name build-agent --output ./generated --no-prompt
+gh auth login
+azeng rs bicep --name platform-infra --owner my-org --visibility private
 ```
+
+`azeng rs terraform` creates the Terraform starter. The long-form commands are
+`azeng repo scaffold bicep` and `azeng repo scaffold terraform`. Repository
+creation uses the GitHub CLI's existing login; `azeng` never asks for or stores
+a PAT. Choose an owner and visibility interactively, or pass them as options.
+A local checkout is created under the selected output directory, pushed to
+GitHub, and configured to require pull requests, linear history, and resolved
+conversations on `main`. GitHub plan/permission limits can prevent branch
+protection (GitHub Free supports branch protection on public repositories;
+private repositories require a supported paid plan). In that case the command
+reports that the repository was created but protection still needs to be
+configured.
 
 `azeng create vm` provisions a VM directly; you do not need to scaffold a
 project or choose an infrastructure tool. It uses Azure CLI authentication,
