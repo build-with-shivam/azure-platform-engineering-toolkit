@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,6 +15,11 @@ from azeng.modules.repositories.github import (
 )
 
 runner = CliRunner()
+ANSI_SGR_PATTERN = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _plain_output(output: str) -> str:
+    return ANSI_SGR_PATTERN.sub("", output)
 
 
 @pytest.mark.parametrize(
@@ -82,7 +88,7 @@ def test_repo_scaffold_requires_options_in_noninteractive_terminal(tmp_path: Pat
     )
 
     assert result.exit_code != 0
-    assert "--name" in result.output
+    assert "--name" in _plain_output(result.output)
 
 
 def test_repo_scaffold_rejects_invalid_visibility(tmp_path: Path):
@@ -104,7 +110,7 @@ def test_repo_scaffold_rejects_invalid_visibility(tmp_path: Path):
     )
 
     assert result.exit_code != 0
-    assert "--visibility must be 'private' or 'public'" in result.output
+    assert "--visibility must be 'private' or 'public'" in _plain_output(result.output)
 
 
 @pytest.mark.parametrize(

@@ -4,7 +4,13 @@
   "packages": {
     ".": {
       "release-type": "python",
-      "bump-minor-pre-major": true
+      "bump-minor-pre-major": true,
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "src/azeng/__init__.py"
+        }
+      ]
     }
   }
 }
