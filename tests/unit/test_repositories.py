@@ -3,6 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from click import unstyle
 from typer.testing import CliRunner
 
 from azeng.cli import app
@@ -82,7 +83,7 @@ def test_repo_scaffold_requires_options_in_noninteractive_terminal(tmp_path: Pat
     )
 
     assert result.exit_code != 0
-    assert "--name" in result.output
+    assert "--name" in unstyle(result.output)
 
 
 def test_repo_scaffold_rejects_invalid_visibility(tmp_path: Path):
@@ -104,7 +105,7 @@ def test_repo_scaffold_rejects_invalid_visibility(tmp_path: Path):
     )
 
     assert result.exit_code != 0
-    assert "--visibility must be 'private' or 'public'" in result.output
+    assert "--visibility must be 'private' or 'public'" in unstyle(result.output)
 
 
 @pytest.mark.parametrize(
