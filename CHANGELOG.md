@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.3.0](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/compare/v0.2.0...v0.3.0) (2026-12-29)
+
+
+### Features
+
+* add repository scaffolding commands for Bicep and Terraform ([1036a13](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/1036a132c6800e97248912eba1f38be61a284b20b40dc890d97c616478a4c25e))
+* add repository scaffolding commands for Bicep and Terraform ([233ecb5](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/233ecb5d8bd4d16baa1f9b22001f387d3e5bf53fa4b795b480893ee0d595b045))
+
+
+### Bug Fixes
+
+* replace unstyle with custom _plain_output function for cleaner test assertions ([9a6e67f](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/9a6e67f17236a0c7caf6bdaf8275d676672d2a35b811ebd02554a593c8c705d9))
+* unstyle output in repository scaffold tests for cleaner assertions ([0510921](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/0510921b8ae882feef753f810d3c279d610293fa2ce1f99ba1b7fedbc7901652))
+* update release-please configuration and add versioning comment i… ([cd31890](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/cd3189043ecf10d64bcef16e6dcd0e1d3703559343c88514d427b04b174444b2))
+* update release-please configuration and add versioning comment in __init__.py ([69dbf7c](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/69dbf7c65e01ed5d98eb821b6d938310542f4ad16f3a644b01b52a55801829bb))
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
