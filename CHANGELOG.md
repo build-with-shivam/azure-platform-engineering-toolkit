@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.3.1](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/compare/v0.3.0...v0.3.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* update release workflow to trigger on push to main branch ([a0077e9](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/a0077e9594ddb87db11c88832d2ca5a26cc535a7afe63fc1c61ab0e0edc4462f))
+* update release workflow to trigger on push to main branch ([ba15527](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/ba155271607c27b57864fffeaf503a8437f39c975b4eb68cbc5dc3ee1b4085e3))
+
 ## [0.3.0](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/compare/v0.2.0...v0.3.0) (2026-12-29)
 
 
