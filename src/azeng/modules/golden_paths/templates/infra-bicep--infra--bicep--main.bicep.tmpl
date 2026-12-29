@@ -1,0 +1,29 @@
+targetScope = 'resourceGroup'
+
+@description('Azure region for the storage account.')
+param location string = resourceGroup().location
+
+@description('Resource tags applied to the storage account.')
+param tags object = {}
+
+@description('Globally unique storage account name; defaults to a name derived from the resource group.')
+param storageAccountName string = 'st${uniqueString(resourceGroup().id)}'
+
+resource storageAccount 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+  name: storageAccountName
+  location: location
+  tags: tags
+  sku: {
+    name: 'Standard_LRS'
+  }
+  kind: 'StorageV2'
+  properties: {
+    allowBlobPublicAccess: false
+    allowSharedKeyAccess: false
+    minimumTlsVersion: 'TLS1_2'
+    publicNetworkAccess: 'Disabled'
+    supportsHttpsTrafficOnly: true
+  }
+}
+
+output storageAccountId string = storageAccount.id
