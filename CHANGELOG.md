@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.5.0](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/compare/v0.4.0...v0.5.0) (2026-12-31)
+
+
+### Features
+
+* add verification step for published package in release workflow ([d427932](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/d42793203bedee34ba3c9ac043befbb8260b9f84a7c92e30a890ec398a3173ea))
+* implement verification workflow for published packages and update contributing guidelines ([00ee7f5](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/00ee7f57a59479c79652808eb6b655704cf0fa89f86aa891a274e30a7350d7c7))
+
 ## [0.4.0](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/compare/v0.3.1...v0.4.0) (2026-12-31)
 
 
