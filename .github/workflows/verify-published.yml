@@ -31,9 +31,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$INPUT_TAG" ]; then
-            tag="$(gh release view "$INPUT_TAG" --json tagName --jq .tagName)"
+            tag="$(gh --repo "$GITHUB_REPOSITORY" release view "$INPUT_TAG" \
+              --json tagName --jq .tagName)"
           else
-            tag="$(gh release view --json tagName --jq .tagName)"
+            tag="$(gh --repo "$GITHUB_REPOSITORY" release view \
+              --json tagName --jq .tagName)"
           fi
 
           if [ -z "$tag" ]; then
