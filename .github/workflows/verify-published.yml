@@ -1,0 +1,50 @@
+name: Verify Published Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to verify; leave blank to use the latest release
+        required: false
+        type: string
+
+permissions: {}
+
+jobs:
+  verify-published:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Resolve release tag
+        id: release
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            tag="$(gh release view "$INPUT_TAG" --json tagName --jq .tagName)"
+          else
+            tag="$(gh release view --json tagName --jq .tagName)"
+          fi
+
+          if [ -z "$tag" ]; then
+            echo "::error::Could not resolve a published release tag."
+            exit 1
+          fi
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Verifying release $tag"
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          path: release-source
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run published-package verification
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: bash scripts/verify-published-package.sh "$RELEASE_TAG" "$GITHUB_WORKSPACE/release-source"

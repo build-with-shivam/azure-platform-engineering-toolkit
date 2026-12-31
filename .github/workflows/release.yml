@@ -64,49 +64,20 @@ jobs:
       - name: Publish distributions to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
 
-  verify-published:
+  trigger-verification:
     needs:
       - release
       - publish
     if: needs.release.outputs.release_created == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release.outputs.tag_name }}
-          fetch-depth: 1
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install and test the published package
+      - name: Dispatch published-package verification
         env:
+          GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.release.outputs.tag_name }}
         run: |
-          version="${RELEASE_TAG#v}"
-          venv_dir="$RUNNER_TEMP/azeng-release-verify"
-          python -m venv "$venv_dir"
-
-          for attempt in 1 2 3 4 5; do
-            if "$venv_dir/bin/python" -m pip install \
-              "azure-platform-engineering-toolkit[dev]==${version}"; then
-              break
-            fi
-            if [ "$attempt" -eq 5 ]; then
-              echo "::error::Published version ${version} is not installable from PyPI."
-              exit 1
-            fi
-            echo "PyPI may still be indexing ${version}; retrying in 15 seconds."
-            sleep 15
-          done
-
-          "$venv_dir/bin/python" -c \
-            'import pathlib, sys, azeng; path = pathlib.Path(azeng.__file__).resolve(); prefix = pathlib.Path(sys.prefix).resolve(); print(f"Testing installed package: {path}"); assert prefix in path.parents, path'
-          test "$("$venv_dir/bin/azeng" version)" = "$version"
-          "$venv_dir/bin/azeng" golden-path list
-          "$venv_dir/bin/python" -m pytest
-
-          "$venv_dir/bin/azeng" golden-path generate python-api \
-            --name published-package-smoke --output "$RUNNER_TEMP"
-          cd "$RUNNER_TEMP/published-package-smoke"
-          "$venv_dir/bin/python" -m pip install -e ".[dev]"
-          "$venv_dir/bin/python" -m pytest
+          gh workflow run verify-published.yml \
+            --ref main \
+            --field tag="$RELEASE_TAG"
