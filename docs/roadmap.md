@@ -66,29 +66,42 @@ expanded infrastructure/security/observability patterns remain future work.
 Release notes for Golden Path features and breaking changes are maintained in
 `CHANGELOG.md`.
 
-## Phase 3: Azure DevOps Toolkit
+## Phase 3: Extensible Template Catalog — In Progress
+
+- **Implemented initial slice:** discover and generate manifest-driven templates
+  from built-in resources or additional team/community directories.
+- **Implemented:** `azeng golden-path init-template` scaffolds starter files and
+  an authoring guide without overwriting existing template files.
+- Configure directories in `~/.config/azeng/config.toml`, through
+  `AZENG_GOLDEN_PATHS_TEMPLATE_DIRS`, or per command with `--template-dir`.
+- Preserve the existing manifest validation and rendering contract across all
+  sources; reject duplicate template names.
+- **Remaining:** organization defaults/overlays, remote catalog distribution,
+  and a documented compatibility and versioning policy for template authors.
+
+## Phase 4: Azure DevOps Toolkit
 
 Reusable YAML, pipeline configuration analysis, failure classification, flaky test
 analytics and Azure DevOps API integration.
 
-## Phase 4: Infrastructure Automation
+## Phase 5: Infrastructure Automation
 
 Terraform modules, Bicep templates, environment configuration, inventory, drift
 detection, validation and planning reports.
 
-## Phase 5: Security and Governance
+## Phase 6: Security and Governance
 
 Configurable Azure assessments, Policy analysis, severity findings and reports.
 
-## Phase 6: Cloud Operations
+## Phase 7: Cloud Operations
 
 Azure resource health, AKS readiness, Azure Monitor and Log Analytics insights.
 
-## Phase 7: Agentic AI
+## Phase 8: Agentic AI
 
 Optional troubleshooting and remediation agents, RAG documentation and provider
 abstractions for Azure AI services.
 
-## Phase 8: Ecosystem Integrations
+## Phase 9: Ecosystem Integrations
 
 Web interface, Backstage integration, plugins and community-provided modules.

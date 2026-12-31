@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from importlib import resources
 from importlib.resources.abc import Traversable
@@ -56,7 +56,7 @@ class TemplateFileCondition:
 
 @dataclass(frozen=True)
 class Template:
-    """Versioned metadata for a packaged Golden Path template."""
+    """Versioned metadata and source location for a Golden Path template."""
 
     name: str
     version: str
@@ -64,24 +64,35 @@ class Template:
     variables: tuple[TemplateVariable, ...]
     expansions: tuple[TemplateExpansion, ...]
     conditional_files: tuple[TemplateFileCondition, ...]
+    source: Traversable
 
 
-def discover_templates(root: Traversable | None = None) -> tuple[Template, ...]:
-    """Discover and validate templates from packaged TOML manifests."""
-    template_root = root or resources.files("azeng.modules.golden_paths.templates")
-    manifests = sorted(
-        (
-            item
-            for item in template_root.iterdir()
-            if item.is_file() and item.name.endswith(MANIFEST_SUFFIX)
-        ),
-        key=lambda item: item.name,
+def discover_templates(
+    root: Traversable | None = None,
+    *,
+    additional_roots: Iterable[Traversable] = (),
+) -> tuple[Template, ...]:
+    """Discover and validate packaged and explicitly supplied templates."""
+    template_roots = (
+        root or resources.files("azeng.modules.golden_paths.templates"),
+        *additional_roots,
     )
-    templates = tuple(_read_manifest(manifest) for manifest in manifests)
+    templates = tuple(
+        _read_manifest(manifest, template_root)
+        for template_root in template_roots
+        for manifest in sorted(
+            (
+                item
+                for item in template_root.iterdir()
+                if item.is_file() and item.name.endswith(MANIFEST_SUFFIX)
+            ),
+            key=lambda item: item.name,
+        )
+    )
     names = [template.name for template in templates]
     if len(names) != len(set(names)):
         raise AzengError("Template manifests must have unique template names.")
-    return templates
+    return tuple(sorted(templates, key=lambda template: template.name))
 
 
 def generate_project(
@@ -89,9 +100,11 @@ def generate_project(
     project_name: str,
     output: Path,
     variables: Mapping[str, str] | None = None,
+    *,
+    template_dirs: Iterable[Traversable] = (),
 ) -> Path:
     """Render a declared template into a new, non-existing project directory."""
-    templates = discover_templates()
+    templates = discover_templates(additional_roots=template_dirs)
     template = next((item for item in templates if item.name == template_name), None)
     if template is None:
         available = ", ".join(item.name for item in templates) or "none"
@@ -106,8 +119,7 @@ def generate_project(
     normalized_name = project_name.lower().replace("_", "-")
     package_name = normalized_name.replace("-", "_")
     replacements = _resolve_variables(template, normalized_name, package_name, variables or {})
-    template_root = resources.files("azeng.modules.golden_paths.templates")
-    rendered_files = _render_files(template_root, template, replacements)
+    rendered_files = _render_files(template.source, template, replacements)
 
     output_root = output.expanduser()
     try:
@@ -140,7 +152,7 @@ def generate_project(
     return destination
 
 
-def _read_manifest(manifest: Traversable) -> Template:
+def _read_manifest(manifest: Traversable, template_root: Traversable) -> Template:
     try:
         document = tomllib.loads(manifest.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as exc:
@@ -199,6 +211,7 @@ def _read_manifest(manifest: Traversable) -> Template:
         variables=variables,
         expansions=expansions,
         conditional_files=conditional_files,
+        source=template_root,
     )
 
 

@@ -134,6 +134,18 @@ See [roadmap.md](roadmap.md).
   validation without publishing images or deploying Azure resources.
 - Documentation and changelog describe each released feature.
 
+### Phase 3
+
+- Built-in and team-owned templates are discoverable through the same CLI.
+- Team templates use the versioned manifest and renderer contract.
+- Template directories can be configured persistently, via environment
+  variables, or explicitly for one command.
+- `azeng golden-path init-template` creates required starter files and an
+  authoring guide without overwriting existing files.
+- Invalid directories, malformed manifests, and duplicate template names fail
+  with actionable errors.
+- Tests validate discovery, generation, configuration, and failure cases.
+
 Later phases require phase-specific acceptance criteria, tests and documentation
 before implementation.
 

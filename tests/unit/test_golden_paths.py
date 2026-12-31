@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from azeng.cli import app
 from azeng.commands.golden_paths import _prompt_variables
-from azeng.core.exceptions import AzengError
+from azeng.core.exceptions import AzengError, ConfigurationError
 from azeng.modules.golden_paths.generator import discover_templates, generate_project
 
 runner = CliRunner()
@@ -19,6 +19,156 @@ def test_list_templates():
     assert "v1.2.0" in result.stdout
     assert "description" in result.stdout
     assert "environments" in result.stdout
+
+
+def test_list_and_generate_custom_template_directory(tmp_path: Path, monkeypatch):
+    template_dir = tmp_path / "team-templates"
+    _write_custom_template(template_dir, "internal-service")
+    monkeypatch.setattr("azeng.core.config.DEFAULT_CONFIG_PATH", tmp_path / "missing.toml")
+
+    listed = runner.invoke(
+        app,
+        ["golden-path", "list", "--template-dir", str(template_dir)],
+    )
+    generated = runner.invoke(
+        app,
+        [
+            "golden-path",
+            "generate",
+            "internal-service",
+            "--name",
+            "Orders_Service",
+            "--output",
+            str(tmp_path),
+            "--template-dir",
+            str(template_dir),
+            "--no-prompt",
+        ],
+    )
+
+    assert listed.exit_code == 0
+    assert "internal-service (v1.0.0) - Team-owned service starter." in listed.stdout
+    assert generated.exit_code == 0
+    assert (tmp_path / "orders-service/README.md").read_text(encoding="utf-8") == (
+        "# orders-service\n"
+    )
+
+
+def test_init_template_creates_authoring_starter_and_catalog_guide(tmp_path: Path):
+    result = runner.invoke(
+        app,
+        [
+            "golden-path",
+            "init-template",
+            "--name",
+            "internal-service",
+            "--output",
+            str(tmp_path),
+        ],
+    )
+
+    manifest = tmp_path / "internal-service--manifest.toml"
+    template_file = tmp_path / "internal-service--README.md.tmpl"
+    guide = tmp_path / "TEMPLATE_GUIDE.md"
+    assert result.exit_code == 0
+    assert manifest.is_file()
+    assert 'name = "internal-service"' in manifest.read_text(encoding="utf-8")
+    assert template_file.is_file()
+    assert "__PROJECT_NAME__" in template_file.read_text(encoding="utf-8")
+    assert guide.is_file()
+    guide_content = guide.read_text(encoding="utf-8")
+    assert "azeng golden-path list --template-dir ." in guide_content
+
+    second_template = runner.invoke(
+        app,
+        [
+            "golden-path",
+            "init-template",
+            "--name",
+            "shared-library",
+            "--output",
+            str(tmp_path),
+        ],
+    )
+
+    listed = runner.invoke(
+        app,
+        ["golden-path", "list", "--template-dir", str(tmp_path)],
+    )
+    generated = runner.invoke(
+        app,
+        [
+            "golden-path",
+            "generate",
+            "internal-service",
+            "--name",
+            "orders",
+            "--output",
+            str(tmp_path / "generated"),
+            "--template-dir",
+            str(tmp_path),
+            "--no-prompt",
+        ],
+    )
+
+    assert second_template.exit_code == 0
+    assert guide.read_text(encoding="utf-8") == guide_content
+    assert listed.exit_code == 0
+    assert "internal-service (v0.1.0)" in listed.stdout
+    assert "shared-library (v0.1.0)" in listed.stdout
+    assert generated.exit_code == 0
+    assert (tmp_path / "generated/orders/README.md").read_text(encoding="utf-8") == (
+        "# orders\n\nTODO: Describe this service.\n"
+    )
+
+
+def test_init_template_refuses_to_overwrite_existing_files(tmp_path: Path):
+    manifest = tmp_path / "internal-service--manifest.toml"
+    manifest.write_text("keep", encoding="utf-8")
+
+    result = runner.invoke(
+        app,
+        [
+            "golden-path",
+            "init-template",
+            "--name",
+            "internal-service",
+            "--output",
+            str(tmp_path),
+        ],
+    )
+
+    assert result.exit_code == 1
+    assert "Refusing to overwrite" in str(result.exception)
+    assert manifest.read_text(encoding="utf-8") == "keep"
+
+
+def test_custom_template_directories_can_be_configured(tmp_path: Path, monkeypatch):
+    template_dir = tmp_path / "team-templates"
+    _write_custom_template(template_dir, "internal-service")
+    config_file = tmp_path / "config.toml"
+    config_file.write_text(
+        f'[golden_paths]\ntemplate_dirs = ["{template_dir}"]\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("azeng.core.config.DEFAULT_CONFIG_PATH", config_file)
+
+    result = runner.invoke(app, ["golden-path", "list"])
+
+    assert result.exit_code == 0
+    assert "internal-service (v1.0.0)" in result.stdout
+
+
+def test_custom_template_directory_must_exist(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr("azeng.core.config.DEFAULT_CONFIG_PATH", tmp_path / "missing.toml")
+    result = runner.invoke(
+        app,
+        ["golden-path", "list", "--template-dir", str(tmp_path / "missing")],
+    )
+
+    assert result.exit_code == 1
+    assert isinstance(result.exception, ConfigurationError)
+    assert "Template directory does not exist" in str(result.exception)
 
 
 def test_generate_python_api_project(tmp_path: Path):
@@ -287,6 +437,13 @@ def test_discovery_rejects_unsupported_manifest_schema(tmp_path: Path):
         discover_templates(tmp_path)
 
 
+def test_discovery_rejects_duplicate_template_names(tmp_path: Path):
+    _write_custom_template(tmp_path, "python-api")
+
+    with pytest.raises(AzengError, match="unique template names"):
+        discover_templates(additional_roots=(tmp_path,))
+
+
 def test_generation_does_not_overwrite_existing_destination(tmp_path: Path):
     destination = tmp_path / "orders-api"
     destination.mkdir()
@@ -319,3 +476,25 @@ def test_generation_reports_output_path_that_is_a_file(tmp_path: Path):
 
     with pytest.raises(AzengError, match="Could not create output directory"):
         generate_project("python-api", "sample-api", output)
+
+
+def _write_custom_template(root: Path, name: str) -> None:
+    root.mkdir(parents=True, exist_ok=True)
+    (root / f"{name}--manifest.toml").write_text(
+        f'''schema_version = 1
+name = "{name}"
+version = "1.0.0"
+description = "Team-owned service starter."
+
+[variables.project_name]
+placeholder = "__PROJECT_NAME__"
+description = "Normalized project name."
+pattern = "^[a-z][a-z0-9-]{{0,62}}$"
+source = "project_name"
+''',
+        encoding="utf-8",
+    )
+    (root / f"{name}--README.md.tmpl").write_text(
+        "# __PROJECT_NAME__\n",
+        encoding="utf-8",
+    )

@@ -26,6 +26,7 @@ def default_config() -> dict[str, Any]:
     return {
         "logging": {"level": "INFO"},
         "doctor": {"required_python": "3.11"},
+        "golden_paths": {"template_dirs": []},
     }
 
 
@@ -50,6 +51,10 @@ def load_config(path: Path | None = None) -> tuple[dict[str, Any], ConfigSource]
         key = name.removeprefix("AZENG_").lower()
         if key in {"log_level"}:
             config.setdefault("logging", {})["level"] = value
+        elif name == "AZENG_GOLDEN_PATHS_TEMPLATE_DIRS":
+            config.setdefault("golden_paths", {})["template_dirs"] = [
+                item for item in value.split(os.pathsep) if item
+            ]
         elif "." in key:
             set_nested(config, key, value)
 

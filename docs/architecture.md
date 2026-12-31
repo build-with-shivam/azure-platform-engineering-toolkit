@@ -47,8 +47,14 @@ their metadata, renderable variables, and optional conditional files. The
 generator validates those declarations and accepts only variables exposed by
 the selected template. The Python API manifest selects GitHub Actions by
 default or Azure Pipelines through a declared CI provider variable. Discovery
-currently covers packaged templates; external/community sources and
-organization defaults remain future extension points.
+includes packaged templates and local custom template directories supplied by
+the user configuration, `AZENG_GOLDEN_PATHS_TEMPLATE_DIRS`, or the
+`--template-dir` option. All sources use the same manifest validation and
+rendering contract. Duplicate names across sources fail discovery rather than
+silently shadowing a template. A remote registry and richer organization-wide
+defaults remain future extensions. `azeng golden-path init-template` creates
+starter manifest and template files, along with an authoring guide, in a
+catalog directory.
 
 Each manifest declares `schema_version`, template `name`, semantic `version`,
 `description`, and `[variables.<name>]` entries. Variables define a placeholder,

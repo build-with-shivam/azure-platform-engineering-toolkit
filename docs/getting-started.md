@@ -65,6 +65,41 @@ For the Python API, `purpose` is used as an Azure resource tag, and
 `environments` is a comma-separated list that generates environment-specific
 Bicep parameter files. If omitted, the generated deployment defaults to `dev`.
 
+### Use team-owned templates
+
+Scaffold an authoring starter in a template catalog directory:
+
+```bash
+azeng golden-path init-template --name internal-service --output ./team-templates
+```
+
+The command creates a versioned manifest, a sample README template, and
+`TEMPLATE_GUIDE.md`, which describes variables, placeholder syntax, file naming,
+and optional manifest features. Edit those files and add project files using
+the naming convention documented in the guide.
+
+Try it locally:
+
+```bash
+azeng golden-path list --template-dir ./team-templates
+azeng golden-path generate internal-service --name orders --output ./generated \
+  --template-dir ./team-templates
+```
+
+For ongoing use, register the catalog in `~/.config/azeng/config.toml`:
+
+```toml
+[golden_paths]
+template_dirs = ["/path/to/team-templates"]
+```
+
+The configured list can also be set with
+`AZENG_GOLDEN_PATHS_TEMPLATE_DIRS`, using the platform path separator between
+directories. Each directory contains `<template-name>--manifest.toml` and
+files named `<template-name>--<output-path>.tmpl`. Manifests are validated with
+the same schema as packaged templates; duplicate template names are rejected.
+The scaffold command never overwrites existing template authoring files.
+
 ## Deploy or scaffold a VM
 
 To provision a VM directly, sign in to Azure and run:
