@@ -2,7 +2,16 @@ name: CI
 
 on:
   push:
+    branches:
+      - main
   pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
   workflow_dispatch:
 
 permissions:
@@ -18,8 +27,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository }}
-          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.sha }}
           fetch-depth: 1
       - uses: actions/setup-python@v5
         with:
@@ -39,8 +46,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository }}
-          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.sha }}
           fetch-depth: 1
       - uses: actions/setup-python@v5
         with:
