@@ -66,7 +66,10 @@ changelog changes after a releasable change reaches `main`. That release pull
 request also runs CI. Merging it creates a GitHub release, then the release
 workflow builds and publishes the distributions to PyPI through Trusted
 Publishing. The release job only runs for `main`, including when manually
-dispatched. Configure a PyPI trusted
+dispatched. After publishing succeeds, the workflow creates a clean virtual
+environment, installs the exact published version from PyPI, runs the tagged
+test suite against that installed package, and smoke-tests a generated Python
+API project. Configure a PyPI trusted
 publisher for `build-with-shivam/azure-platform-engineering-toolkit`, workflow
 `release.yml`, and GitHub environment `pypi`; create that environment in the
 repository settings. Also enable **Allow GitHub Actions to create and approve
