@@ -66,12 +66,13 @@ changelog changes after a releasable change reaches `main`. That release pull
 request also runs CI. Merging it creates a GitHub release, then the release
 workflow builds and publishes the distributions to PyPI through Trusted
 Publishing. The release job only runs for `main`, including when manually
-dispatched. After PyPI publishing succeeds, the release workflow automatically
-dispatches the separate **Verify Published Package** workflow. It waits for the
-exact version to become installable from PyPI, then runs the tagged test suite
-against that installed package and smoke-tests a generated Python API project.
-It can also be run manually from the Actions tab, with an optional release tag
-(blank uses the latest release). Verification commands live in
+dispatched. The separate **Verify Published Package** workflow runs after the
+`Release` workflow completes successfully. It verifies the latest release by
+default, waiting for the exact version to become installable from PyPI before
+running the tagged test suite against that installed package and smoke-testing
+a generated Python API project. It can also be run manually from the Actions
+tab, with an optional release tag (blank uses the latest release).
+Verification commands live in
 [`scripts/verify-published-package.sh`](./scripts/verify-published-package.sh),
 so add or update command steps there rather than embedding them in workflow
 YAML. The test cases themselves live in `tests/` and are run from the release

@@ -1,6 +1,13 @@
 name: Verify Published Package
 
 on:
+  workflow_run:
+    workflows:
+      - Release
+    branches:
+      - main
+    types:
+      - completed
   workflow_dispatch:
     inputs:
       tag:
@@ -12,6 +19,7 @@ permissions: {}
 
 jobs:
   verify-published:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read
