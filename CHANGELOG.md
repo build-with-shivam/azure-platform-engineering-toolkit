@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.6.0](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/compare/v0.5.0...v0.6.0) (2026-12-31)
+
+
+### Features
+
+* enhance verification workflow with Terraform setup and expanded checks ([417a57c](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/417a57cf645eaf2130e1e41389d661da2727a80f44aa3047c9f7091b99d37d9d))
+
+
+### Bug Fixes
+
+* specify repository in gh command for tag resolution in verification workflow ([859d8bd](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/859d8bdec407777ec01a943b0197ee5e467a5243cd1e190644c234b727111e7a))
+
 ## [0.5.0](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/compare/v0.4.0...v0.5.0) (2026-12-31)
 
 
