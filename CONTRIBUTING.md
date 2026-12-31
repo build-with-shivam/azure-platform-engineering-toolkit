@@ -41,6 +41,7 @@ protection rule for `main` in GitHub settings:
 
 - Require a pull request before merging.
 - Require the CI checks listed above to pass.
+- Require review from Code Owners if owner approval should be mandatory.
 - Block force pushes and branch deletion.
 - Do not allow routine direct-push bypasses.
 
