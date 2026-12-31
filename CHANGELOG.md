@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.4.0](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/compare/v0.3.1...v0.4.0) (2026-12-31)
+
+
+### Features
+
+* implement extensible template catalog with custom template authoring and discovery ([9ccfbcf](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/9ccfbcfd4be767f208b030375fb06180ae41a1fde41150260234a0ed69d0a57e))
+
 ## [0.3.1](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/compare/v0.3.0...v0.3.1) (2026-12-29)
 
 
