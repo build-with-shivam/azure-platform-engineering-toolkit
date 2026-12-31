@@ -72,12 +72,32 @@ Release notes for Golden Path features and breaking changes are maintained in
   from built-in resources or additional team/community directories.
 - **Implemented:** `azeng golden-path init-template` scaffolds starter files and
   an authoring guide without overwriting existing template files.
+- **Implemented:** `azeng golden-path validate` checks manifest variables and
+  rendered files without creating a project directory.
 - Configure directories in `~/.config/azeng/config.toml`, through
   `AZENG_GOLDEN_PATHS_TEMPLATE_DIRS`, or per command with `--template-dir`.
 - Preserve the existing manifest validation and rendering contract across all
   sources; reject duplicate template names.
 - **Remaining:** organization defaults/overlays, remote catalog distribution,
   and a documented compatibility and versioning policy for template authors.
+
+## v1.0 Target: CLI-first Internal Developer Platform — Planned
+
+The first stable release will provide a reproducible self-service foundation,
+not a full web portal:
+
+- Stable, documented manifest and template compatibility contract.
+- Built-in, local and pinned remote catalogs, with organization defaults.
+- A single project-factory command to select, configure and generate a Golden
+  Path repository.
+- Production-oriented Python API and infrastructure paths, with opt-in GitHub
+  repository creation and generated CI validation.
+- Explicit preview and approval for cloud-changing operations; project
+  generation and validation remain usable without Azure credentials.
+
+A custom portal, SSO, additional languages/workloads, and broad environment
+lifecycle management are out of scope for v1.0. Future web or Backstage
+integrations should reuse the same catalog and generation services.
 
 ## Phase 4: Azure DevOps Toolkit
 

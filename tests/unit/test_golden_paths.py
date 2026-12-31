@@ -54,6 +54,57 @@ def test_list_and_generate_custom_template_directory(tmp_path: Path, monkeypatch
     )
 
 
+def test_validate_custom_template_without_writing_project(tmp_path: Path, monkeypatch):
+    template_dir = tmp_path / "team-templates"
+    _write_custom_template(template_dir, "internal-service")
+    monkeypatch.setattr("azeng.core.config.DEFAULT_CONFIG_PATH", tmp_path / "missing.toml")
+
+    result = runner.invoke(
+        app,
+        [
+            "golden-path",
+            "validate",
+            "internal-service",
+            "--name",
+            "Orders_Service",
+            "--template-dir",
+            str(template_dir),
+            "--no-prompt",
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert "Template 'internal-service' (v1.0.0) is valid." in result.stdout
+    assert not (tmp_path / "orders-service").exists()
+
+
+def test_validate_rejects_undeclared_template_placeholders(tmp_path: Path, monkeypatch):
+    template_dir = tmp_path / "team-templates"
+    _write_custom_template(template_dir, "internal-service")
+    monkeypatch.setattr("azeng.core.config.DEFAULT_CONFIG_PATH", tmp_path / "missing.toml")
+    (template_dir / "internal-service--README.md.tmpl").write_text(
+        "# __PROJECT_NAME__\n__UNDECLARED__\n",
+        encoding="utf-8",
+    )
+
+    result = runner.invoke(
+        app,
+        [
+            "golden-path",
+            "validate",
+            "internal-service",
+            "--template-dir",
+            str(template_dir),
+            "--no-prompt",
+        ],
+    )
+
+    assert result.exit_code == 1
+    assert isinstance(result.exception, AzengError)
+    assert "undeclared placeholder" in str(result.exception).lower()
+    assert not (tmp_path / "validation-project").exists()
+
+
 def test_init_template_creates_authoring_starter_and_catalog_guide(tmp_path: Path):
     result = runner.invoke(
         app,

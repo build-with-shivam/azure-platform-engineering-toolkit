@@ -54,9 +54,14 @@ From the toolkit repository or an installed `azeng` environment, run:
 
 ```bash
 azeng golden-path list --template-dir .
+azeng golden-path validate {template_name} --template-dir . --no-prompt
 azeng golden-path generate {template_name} --name sample --output ./generated \\
   --template-dir . --no-prompt
 ```
+
+Validation checks the manifest and renders all template files in memory without
+creating a project directory. Supply `--var KEY=VALUE` for required variables
+that do not have defaults.
 
 Generated projects are written to a new `<output>/<name>` directory; existing
 projects are never overwritten. After validation, add this catalog directory
