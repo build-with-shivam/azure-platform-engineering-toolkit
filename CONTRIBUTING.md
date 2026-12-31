@@ -22,9 +22,30 @@ ruff format --check .
 
 ## Pull requests
 
-Describe the problem, implementation and validation. Include screenshots or command
-output only when useful. A pull request should pass the GitHub Actions workflow
-before review.
+Create a short-lived branch from `main` and open a pull request targeting `main`.
+Do not push feature work directly to `main`.
+
+CI runs when the pull request is opened, reopened, edited, or updated, and
+checks the GitHub-generated merge commit against the current `main`. It also
+runs after changes land on `main`. A pull request must pass all CI checks
+before merging: the `test` matrix for Python 3.11, 3.12, and 3.13, plus
+`generated-project`.
+
+Describe the problem, implementation, and validation in the pull request.
+Include screenshots or command output only when useful.
+
+### Protecting `main`
+
+Repository administrators should configure a branch ruleset or branch
+protection rule for `main` in GitHub settings:
+
+- Require a pull request before merging.
+- Require the CI checks listed above to pass.
+- Block force pushes and branch deletion.
+- Do not allow routine direct-push bypasses.
+
+Set review approval requirements according to the team's policy. These settings
+must be enabled in GitHub; workflow YAML alone cannot enforce them.
 
 ## Releases
 
@@ -40,8 +61,11 @@ Releases are managed by Release Please from Conventional Commit messages on
   themselves.
 
 Release Please opens or updates a release pull request with the version and
-changelog changes. Merging it creates a GitHub release and publishes the
-distributions to PyPI through Trusted Publishing. Configure a PyPI trusted
+changelog changes after a releasable change reaches `main`. That release pull
+request also runs CI. Merging it creates a GitHub release, then the release
+workflow builds and publishes the distributions to PyPI through Trusted
+Publishing. The release job only runs for `main`, including when manually
+dispatched. Configure a PyPI trusted
 publisher for `build-with-shivam/azure-platform-engineering-toolkit`, workflow
 `release.yml`, and GitHub environment `pypi`; create that environment in the
 repository settings. Also enable **Allow GitHub Actions to create and approve

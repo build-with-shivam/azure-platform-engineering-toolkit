@@ -117,7 +117,7 @@ See [roadmap.md](roadmap.md).
 - Python is required; optional tools produce warnings.
 - Unit and integration tests pass.
 - Ruff lint and format checks pass.
-- GitHub Actions validates pull requests and pushes.
+- GitHub Actions validates pull requests targeting `main` and pushes to `main`.
 - No Azure resources are accessed or modified.
 
 ### Phase 2
