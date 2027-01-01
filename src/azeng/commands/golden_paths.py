@@ -16,6 +16,7 @@ from azeng.modules.golden_paths.generator import (
     TemplateVariable,
     discover_templates,
     generate_project,
+    validate_template,
 )
 
 golden_path_app = typer.Typer(help="Generate standardized project starters.")
@@ -65,6 +66,44 @@ def list_templates(
         variables = _customizable_variables(template)
         if variables:
             typer.echo(f"    Customizable: {', '.join(variable.name for variable in variables)}")
+
+
+@golden_path_app.command("validate")
+def validate(
+    template: Annotated[str, typer.Argument(help="Template name to validate.")],
+    name: Annotated[
+        str,
+        typer.Option("--name", "-n", help="Sample project name used for rendering."),
+    ] = "validation-project",
+    variables: Annotated[
+        list[str] | None,
+        typer.Option("--var", help="Template variable in KEY=VALUE format; may be repeated."),
+    ] = None,
+    template_dirs: Annotated[
+        list[Path] | None,
+        typer.Option(
+            "--template-dir",
+            help="Additional template directory; may be repeated.",
+        ),
+    ] = None,
+    no_prompt: Annotated[
+        bool,
+        typer.Option("--no-prompt", help="Use defaults for unspecified template variables."),
+    ] = False,
+) -> None:
+    """Validate a template manifest and its rendered files without writing a project."""
+    supplied = _parse_variables(variables)
+    roots = _template_roots(template_dirs)
+    if not no_prompt and sys.stdin.isatty():
+        template_metadata = next(
+            (item for item in discover_templates(additional_roots=roots) if item.name == template),
+            None,
+        )
+        if template_metadata is not None:
+            supplied = _prompt_variables(template_metadata, supplied)
+
+    validated = validate_template(template, name, supplied, template_dirs=roots)
+    typer.echo(f"Template '{validated.name}' (v{validated.version}) is valid.")
 
 
 @golden_path_app.command("generate")

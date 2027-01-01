@@ -55,6 +55,9 @@ silently shadowing a template. A remote registry and richer organization-wide
 defaults remain future extensions. `azeng golden-path init-template` creates
 starter manifest and template files, along with an authoring guide, in a
 catalog directory.
+`azeng golden-path validate` applies the same variable resolution and rendering
+checks as generation but does not write files, so template authors can verify
+their manifests and rendered paths before publishing a catalog.
 
 Each manifest declares `schema_version`, template `name`, semantic `version`,
 `description`, and `[variables.<name>]` entries. Variables define a placeholder,

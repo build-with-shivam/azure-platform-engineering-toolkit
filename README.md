@@ -120,9 +120,14 @@ Try the template directly from the catalog directory:
 
 ```bash
 azeng golden-path list --template-dir ./team-templates
+azeng golden-path validate internal-service --template-dir ./team-templates --no-prompt
 azeng golden-path generate internal-service --name orders --output ./generated \
   --template-dir ./team-templates
 ```
+
+`validate` checks the manifest, variable values, output paths, and rendered
+placeholders without writing a generated project. Pass `--var KEY=VALUE` for
+required template variables without defaults.
 
 Or register the catalog directory in `~/.config/azeng/config.toml`:
 

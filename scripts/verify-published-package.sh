@@ -113,6 +113,7 @@ skip_package_dependent_checks() {
     "Bicep repository scaffold" \
     "Terraform repository scaffold" \
     "Custom template authoring scaffold" \
+    "Golden Path template validation" \
     "Container Apps deploy script syntax" \
     "Install generated Python API" \
     "Generated Python API lint and format" \
@@ -243,6 +244,16 @@ check_init_custom_template() {
     test -f "$template_authoring_dir/TEMPLATE_GUIDE.md"
 }
 
+check_validate_custom_template() (
+  cd "$work_dir"
+  local output
+  output="$("$venv_dir/bin/azeng" golden-path validate smoke-template \
+    --template-dir "$template_authoring_dir" --no-prompt)" || return 1
+  printf '%s\n' "$output"
+  [[ "$output" == *"Template 'smoke-template' (v0.1.0) is valid."* ]] &&
+    test ! -e "$work_dir/validation-project"
+)
+
 check_aca_deploy_script_syntax() {
   bash -n "$python_api_dir/scripts/azure/deploy.sh"
 }
@@ -341,6 +352,12 @@ run_check "Terraform repository scaffold" \
   "Generates the local Terraform repository template without creating a GitHub repo." check_generate_terraform_repository
 run_check "Custom template authoring scaffold" \
   "Creates the manifest, starter template, and authoring guide." check_init_custom_template
+if [ -d "$template_authoring_dir" ]; then
+  run_check "Golden Path template validation" \
+    "Validates an authored template without creating a project." check_validate_custom_template
+else
+  skip_check "Golden Path template validation" "Custom template authoring scaffold generation failed."
+fi
 
 if [ -d "$python_api_dir" ]; then
   run_check "Container Apps deploy script syntax" \

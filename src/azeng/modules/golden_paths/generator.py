@@ -95,6 +95,18 @@ def discover_templates(
     return tuple(sorted(templates, key=lambda template: template.name))
 
 
+def validate_template(
+    template_name: str,
+    project_name: str,
+    variables: Mapping[str, str] | None = None,
+    *,
+    template_dirs: Iterable[Traversable] = (),
+) -> Template:
+    """Validate a template and its rendered files without writing a project."""
+    template, _, _ = _prepare_project(template_name, project_name, variables, template_dirs)
+    return template
+
+
 def generate_project(
     template_name: str,
     project_name: str,
@@ -104,22 +116,12 @@ def generate_project(
     template_dirs: Iterable[Traversable] = (),
 ) -> Path:
     """Render a declared template into a new, non-existing project directory."""
-    templates = discover_templates(additional_roots=template_dirs)
-    template = next((item for item in templates if item.name == template_name), None)
-    if template is None:
-        available = ", ".join(item.name for item in templates) or "none"
-        raise AzengError(f"Unknown template '{template_name}'. Available templates: {available}")
-
-    if not PROJECT_NAME_PATTERN.fullmatch(project_name):
-        raise AzengError(
-            "Project name must start with a letter and contain only letters, "
-            "numbers, hyphens, or underscores (up to 63 characters)."
-        )
-
-    normalized_name = project_name.lower().replace("_", "-")
-    package_name = normalized_name.replace("-", "_")
-    replacements = _resolve_variables(template, normalized_name, package_name, variables or {})
-    rendered_files = _render_files(template.source, template, replacements)
+    _, normalized_name, rendered_files = _prepare_project(
+        template_name,
+        project_name,
+        variables,
+        template_dirs,
+    )
 
     output_root = output.expanduser()
     try:
@@ -150,6 +152,33 @@ def generate_project(
         ) from exc
 
     return destination
+
+
+def _prepare_project(
+    template_name: str,
+    project_name: str,
+    variables: Mapping[str, str] | None,
+    template_dirs: Iterable[Traversable],
+) -> tuple[Template, str, list[tuple[Path, str]]]:
+    """Resolve and render a project in memory for validation or generation."""
+    templates = discover_templates(additional_roots=template_dirs)
+    template = next((item for item in templates if item.name == template_name), None)
+    if template is None:
+        available = ", ".join(item.name for item in templates) or "none"
+        raise AzengError(f"Unknown template '{template_name}'. Available templates: {available}")
+
+    if not PROJECT_NAME_PATTERN.fullmatch(project_name):
+        raise AzengError(
+            "Project name must start with a letter and contain only letters, "
+            "numbers, hyphens, or underscores (up to 63 characters)."
+        )
+
+    normalized_name = project_name.lower().replace("_", "-")
+    package_name = normalized_name.replace("-", "_")
+    replacements = _resolve_variables(template, normalized_name, package_name, variables or {})
+    rendered_files = _render_files(template.source, template, replacements)
+
+    return template, normalized_name, rendered_files
 
 
 def _read_manifest(manifest: Traversable, template_root: Traversable) -> Template:

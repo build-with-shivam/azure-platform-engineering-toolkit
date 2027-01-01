@@ -142,6 +142,8 @@ See [roadmap.md](roadmap.md).
   variables, or explicitly for one command.
 - `azeng golden-path init-template` creates required starter files and an
   authoring guide without overwriting existing files.
+- `azeng golden-path validate` validates a template manifest and its rendered
+  output without creating a project directory.
 - Invalid directories, malformed manifests, and duplicate template names fail
   with actionable errors.
 - Tests validate discovery, generation, configuration, and failure cases.
