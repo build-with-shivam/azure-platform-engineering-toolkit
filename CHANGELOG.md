@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.7.0](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/compare/v0.6.0...v0.7.0) (2027-01-01)
+
+
+### Features
+
+* add template validation command to golden path CLI and update d… ([5d897af](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/5d897afd6ac31911ca307d2c33fbaec18c9dafee561124bb6617f66d3356d881))
+* add template validation command to golden path CLI and update documentation ([3e49c87](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/commit/3e49c8712855f459a5f53a28213857e5e1ae5836c71531975770d5f488a7d3f0))
+
 ## [0.6.0](https://github.com/build-with-shivam/azure-platform-engineering-toolkit/compare/v0.5.0...v0.6.0) (2026-12-31)
 
 
